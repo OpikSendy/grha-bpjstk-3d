@@ -69,7 +69,7 @@ const TWIN_GLOBE_COORDS: Array<[number, number]> = [
 
 const FRONT_LEAF_PICKETS = 26;
 const REAR_GATE_PICKETS = 22;
-const PERIMETER_PICKETS = 54;
+const PERIMETER_PICKETS = 46; // 42 west + 4 short east connector to X = +22.2 wall
 
 /**
  * Phase 3 Authentic Grha BPJSTK Front & Rear Gate Architecture:
@@ -208,8 +208,8 @@ export function GrhaGateAndSignageMesh({
         dummy.updateMatrix();
         perimeterPicketsRef.current.setMatrixAt(idx++, dummy.matrix);
       }
-      for (let j = 0; j < 12; j++) {
-        const px = 21.3 + (j / 11) * 6.2;
+      for (let j = 0; j < 4; j++) {
+        const px = 20.85 + (j / 3) * 1.15;
         dummy.position.set(px, 1.02, 55.6);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(1, 1, 1);
@@ -670,16 +670,16 @@ export function GrhaGateAndSignageMesh({
         <boxGeometry args={[17.2, 0.48, 0.28]} />
         <meshStandardMaterial color={acpDarkGrey} roughness={0.8} />
       </mesh>
-      <mesh position={[24.4, 0.24, 55.6]} receiveShadow>
-        <boxGeometry args={[6.6, 0.48, 0.28]} />
+      <mesh position={[21.4, 0.24, 55.6]} receiveShadow>
+        <boxGeometry args={[1.6, 0.48, 0.28]} />
         <meshStandardMaterial color={acpDarkGrey} roughness={0.8} />
       </mesh>
       <mesh position={[-18.8, 1.56, 55.6]}>
         <boxGeometry args={[17.2, 0.06, 0.06]} />
         <meshStandardMaterial color="#18181b" metalness={0.58} roughness={0.35} />
       </mesh>
-      <mesh position={[24.4, 1.56, 55.6]}>
-        <boxGeometry args={[6.6, 0.06, 0.06]} />
+      <mesh position={[21.4, 1.56, 55.6]}>
+        <boxGeometry args={[1.6, 0.06, 0.06]} />
         <meshStandardMaterial color="#18181b" metalness={0.58} roughness={0.35} />
       </mesh>
       <instancedMesh

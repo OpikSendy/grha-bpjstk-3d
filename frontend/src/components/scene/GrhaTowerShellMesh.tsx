@@ -287,14 +287,14 @@ export function GrhaTowerShellMesh({
       vTrussRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 6. Southeast Skylight Space-Frame Roof Grid (X: +17.5..+27.3, Z: -2.0..+11.5, Y = 8.46)
+    // 6. Southeast Skylight Space-Frame Roof Grid (X: +17.5..+24.0, Z: -2.0..+11.5, Y = 8.46)
     if (skylightGridRef.current) {
       let idx = 0;
       const skyY = 8.46;
       const xMin = 17.7;
-      const xMax = 27.1;
-      const xMid = (xMin + xMax) / 2; // 22.4
-      const xSpan = xMax - xMin; // 9.4
+      const xMax = 23.8;
+      const xMid = (xMin + xMax) / 2; // 20.75
+      const xSpan = xMax - xMin; // 6.1
       const zMin = -1.8;
       const zMax = 11.2;
       const zMid = (zMin + zMax) / 2; // 4.7
@@ -857,28 +857,27 @@ export function GrhaTowerShellMesh({
         <meshStandardMaterial color="#eef2f6" metalness={0.55} roughness={0.26} />
       </instancedMesh>
 
-      {/* ==================== 7. SOUTHEAST SKYLIGHT SPACE-FRAME PODIUM WING (+X SIDE) ==================== */}
+      {/* ==================== 7. SOUTHEAST SKYLIGHT SPACE-FRAME PODIUM WING (SLIM 6.5m: X +17.5..+24.0) ==================== */}
       <group>
-        {/* Front Glazed Skylight Hall (X: +17.5..+27.3, Z: -2.0..+11.5, Y: 0..8.4m) */}
         {/* Solid Elevated Plinth Base (Y: 0..PODIUM_Y) */}
-        <mesh position={[22.4, PODIUM_Y / 2, 4.75]} receiveShadow>
-          <boxGeometry args={[9.8, PODIUM_Y, 13.5]} />
+        <mesh position={[20.75, PODIUM_Y / 2, 4.75]} receiveShadow>
+          <boxGeometry args={[6.5, PODIUM_Y, 13.5]} />
           <meshStandardMaterial color={isDaylight ? "#b8c0ca" : "#475569"} roughness={0.78} />
         </mesh>
         {/* Perimeter Frame Pillars for Glazed Hall */}
         {[
-          [27.1, -1.8],
-          [27.1, 4.75],
-          [27.1, 11.3],
-          [22.4, 11.3],
+          [23.8, -1.8],
+          [23.8, 4.75],
+          [23.8, 11.3],
+          [20.75, 11.3],
         ].map(([px, pz], pi) => (
           <mesh key={`skcol-${pi}`} position={[px, PODIUM_Y + 3.25, pz]} castShadow>
             <boxGeometry args={[0.42, 6.5, 0.42]} />
             <meshStandardMaterial color={acpTint} roughness={0.42} metalness={0.28} />
           </mesh>
         ))}
-        {/* Translucent Side Curtain Walls of SE Skylight Hall */}
-        <mesh position={[27.15, PODIUM_Y + 3.2, 4.75]}>
+        {/* Translucent Side Curtain Walls */}
+        <mesh position={[23.85, PODIUM_Y + 3.2, 4.75]}>
           <boxGeometry args={[0.12, 6.3, 13.1]} />
           <meshStandardMaterial
             color={isDaylight ? "#3b8a91" : "#153d44"}
@@ -888,8 +887,8 @@ export function GrhaTowerShellMesh({
             opacity={0.74}
           />
         </mesh>
-        <mesh position={[22.4, PODIUM_Y + 3.2, 11.35]}>
-          <boxGeometry args={[9.6, 6.3, 0.12]} />
+        <mesh position={[20.75, PODIUM_Y + 3.2, 11.35]}>
+          <boxGeometry args={[6.3, 6.3, 0.12]} />
           <meshStandardMaterial
             color={isDaylight ? "#3b8a91" : "#153d44"}
             metalness={0.7}
@@ -899,17 +898,17 @@ export function GrhaTowerShellMesh({
           />
         </mesh>
         {/* Upper Perimeter Fascia Ring around Skylight Roof */}
-        <mesh position={[22.4, 8.25, 11.35]} castShadow>
-          <boxGeometry args={[9.8, 0.52, 0.34]} />
+        <mesh position={[20.75, 8.25, 11.35]} castShadow>
+          <boxGeometry args={[6.5, 0.52, 0.34]} />
           <meshStandardMaterial color={acpTint} roughness={0.38} metalness={0.28} />
         </mesh>
-        <mesh position={[27.2, 8.25, 4.75]} castShadow>
+        <mesh position={[23.9, 8.25, 4.75]} castShadow>
           <boxGeometry args={[0.34, 0.52, 13.5]} />
           <meshStandardMaterial color={acpTint} roughness={0.38} metalness={0.28} />
         </mesh>
         {/* Bright Translucent Skylight Glass Deck (Y = 8.38) */}
-        <mesh position={[22.4, 8.38, 4.75]} receiveShadow>
-          <boxGeometry args={[9.4, 0.08, 13.1]} />
+        <mesh position={[20.75, 8.38, 4.75]} receiveShadow>
+          <boxGeometry args={[6.1, 0.08, 13.1]} />
           <meshStandardMaterial
             color={isDaylight ? "#d8eef6" : "#335869"}
             roughness={0.2}
@@ -918,7 +917,6 @@ export function GrhaTowerShellMesh({
             opacity={0.82}
           />
         </mesh>
-        {/* GPU-Instanced Space-Frame Skylight Truss Grid (1 Draw Call) */}
         <instancedMesh
           ref={skylightGridRef}
           args={[undefined, undefined, totalSkylightRibs]}
@@ -928,9 +926,9 @@ export function GrhaTowerShellMesh({
           <meshStandardMaterial color="#e2e8f0" metalness={0.58} roughness={0.28} />
         </instancedMesh>
 
-        {/* Rear Flat-Roof Podium Annex connecting behind Skylight Hall (X: +17.5..+27.3, Z: -14.5..-2.0) */}
-        <mesh position={[22.4, 4.1, -8.25]} castShadow receiveShadow>
-          <boxGeometry args={[9.8, 8.2, 12.5]} />
+        {/* Rear Flat-Roof Podium Annex connecting behind Skylight Hall (X: +17.5..+24.0, Z: -14.5..-2.0) */}
+        <mesh position={[20.75, 4.1, -8.25]} castShadow receiveShadow>
+          <boxGeometry args={[6.5, 8.2, 12.5]} />
           <meshStandardMaterial
             map={acpBoxTex || undefined}
             color={acpTint}
@@ -938,9 +936,8 @@ export function GrhaTowerShellMesh({
             metalness={0.22}
           />
         </mesh>
-        {/* Rear Annex Roof Parapet Trim */}
-        <mesh position={[22.4, 8.35, -8.25]} receiveShadow>
-          <boxGeometry args={[9.95, 0.32, 12.65]} />
+        <mesh position={[20.75, 8.35, -8.25]} receiveShadow>
+          <boxGeometry args={[6.65, 0.32, 12.65]} />
           <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#64748b"} roughness={0.62} />
         </mesh>
       </group>
