@@ -14,6 +14,7 @@ import {
 
 const FLOOR_HALF_X = TOWER_W / 2 - 0.55; // 16.45
 const FLOOR_HALF_Z = TOWER_D / 2 - 0.55; // 16.45
+const MOTOR_DECK_Y = 0.72;
 
 // Solid central lift/stair/service core footprint across LG, GF & L7
 const CORE_X_MIN = -5.0;
@@ -42,7 +43,7 @@ function pushOutOfCore(pos: THREE.Vector3): void {
 
 /**
  * Returns local exterior ground elevation (m) across lower parking, drop-off podium,
- * front pedestrian stairs #1 & #2, left wheelchair ramp, and vehicle ramps.
+ * front pedestrian stairs #1 & #2, left wheelchair ramp, vehicle ramps, and raised rear motor deck.
  */
 export function getExteriorGroundY(x: number, z: number): number {
   // Ground Lobby threshold apron & front entrance (Z: 17.4..20.0 -> GROUND_Y = +2.40m)
@@ -85,6 +86,23 @@ export function getExteriorGroundY(x: number, z: number): number {
     return THREE.MathUtils.clamp(t, 0, 1) * DROP_OFF_Y;
   }
 
+  // Raised Rear Motorcycle Parking Deck (X: -15.5..+7.5, Z: -27.6..-20.2 -> Y = +0.72m)
+  if (x >= -15.5 && x <= 7.5 && z >= -27.6 && z <= -20.2) {
+    return MOTOR_DECK_Y;
+  }
+
+  // West Concrete Ramp onto Rear Motorcycle Deck (X: -19.0..-15.5, Z: -27.4..-20.4)
+  if (x >= -19.0 && x < -15.5 && z >= -27.4 && z <= -20.4) {
+    const t = (x - -19.0) / 3.5;
+    return THREE.MathUtils.clamp(t, 0, 1) * MOTOR_DECK_Y;
+  }
+
+  // Rear Exterior Steel Staircase & Connector Bridge (X: -18.2..-14.8, Z: -35.8..-32.4)
+  if (x >= -18.2 && x <= -14.8 && z >= -35.8 && z <= -32.4) {
+    const t = (x - -18.2) / 3.4;
+    return THREE.MathUtils.clamp(t, 0, 1) * 1.1;
+  }
+
   return 0;
 }
 
@@ -110,19 +128,18 @@ export function clampCameraPosition(
   }
 
   if (mode === "LOWER_GROUND") {
-    pos.x = THREE.MathUtils.clamp(pos.x, -FLOOR_HALF_X, FLOOR_HALF_X + 0.6);
+    pos.x = THREE.MathUtils.clamp(pos.x, -FLOOR_HALF_X, FLOOR_HALF_X + 0.4);
     pos.z = THREE.MathUtils.clamp(pos.z, -FLOOR_HALF_Z, FLOOR_HALF_Z);
     pos.y = THREE.MathUtils.clamp(
       pos.y,
       LOWER_GROUND_Y + 0.9,
-      LOWER_GROUND_Y + LG_CEILING_H - 0.25,
+      LOWER_GROUND_Y + LG_CEILING_H - 0.36,
     );
     pushOutOfCore(pos);
     return;
   }
 
   if (mode === "GROUND_LOBBY") {
-    // Allow seamless walk from front drop-off (+26m) into interior Ground Lobby (-16.45m)
     pos.x = THREE.MathUtils.clamp(pos.x, -FLOOR_HALF_X, FLOOR_HALF_X);
     pos.z = THREE.MathUtils.clamp(pos.z, -FLOOR_HALF_Z, 28.0);
     if (pos.z <= 17.2) {
@@ -139,7 +156,7 @@ export function clampCameraPosition(
     return;
   }
 
-  // Exterior (elevation-aware for podium deck, ramps & front stairs)
+  // Exterior (elevation-aware for podium deck, ramps, front stairs & rear motor deck)
   pos.x = THREE.MathUtils.clamp(pos.x, -120, 120);
   pos.z = THREE.MathUtils.clamp(pos.z, -80, 130);
   const groundY = getExteriorGroundY(pos.x, pos.z);

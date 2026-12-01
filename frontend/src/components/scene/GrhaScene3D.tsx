@@ -14,11 +14,9 @@ import {
   ZONE_CAMERA_PRESETS,
   ZoneId,
 } from "@/data/buildingConfig";
-import { LowerGroundMesh } from "../lowerGround/LowerGroundMesh";
-import { GroundLobbyMesh } from "../ground/GroundLobbyMesh";
 import { DeskSeat } from "@/data/floor7Directory";
 import { RoomBooking } from "@/data/roomBookings";
-import { clampCameraPosition } from "@/lib/collisionBounds";
+import { clampCameraPosition, getExteriorGroundY } from "@/lib/collisionBounds";
 import { GrhaTowerShellMesh } from "./GrhaTowerShellMesh";
 import { Floor7ShellMesh } from "./Floor7ShellMesh";
 import { PsiWorkspacesMesh } from "../floor7/PsiWorkspacesMesh";
@@ -26,6 +24,8 @@ import { ExecutiveOfficesMesh } from "../floor7/ExecutiveOfficesMesh";
 import { Floor7LobbyCoreMesh } from "../floor7/Floor7LobbyCoreMesh";
 import { SerbagunaPantryMusholaMesh } from "../floor7/SerbagunaPantryMusholaMesh";
 import { Floor7CctvAndNpcs } from "../floor7/Floor7CctvAndNpcs";
+import { GroundLobbyMesh } from "../ground/GroundLobbyMesh";
+import { LowerGroundMesh } from "../lowerGround/LowerGroundMesh";
 import { GatotSubrotoCampusMesh } from "../exterior/GatotSubrotoCampusMesh";
 import { GrhaGateAndSignageMesh } from "../exterior/GrhaGateAndSignageMesh";
 import { ExteriorInstancedAssets } from "../exterior/ExteriorInstancedAssets";
@@ -54,7 +54,45 @@ interface SafeGlidePath {
   totalLength: number;
 }
 
-function buildSafeGlidePath(rawPoints: THREE.Vector3[], divisions = 80): SafeGlidePath | null {
+/**
+ * 2D Liang-Barsky slab intersection test in XZ plane (zero allocations).
+ */
+function segmentIntersectsBox2D(
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+  minX: number,
+  maxX: number,
+  minZ: number,
+  maxZ: number,
+): boolean {
+  const dx = bx - ax;
+  const dz = bz - az;
+  let tMin = 0;
+  let tMax = 1;
+
+  const checkAxis = (p: number, q: number): boolean => {
+    if (Math.abs(p) < 1e-6) return q >= 0;
+    const t = q / p;
+    if (p < 0) {
+      if (t > tMax) return false;
+      if (t > tMin) tMin = t;
+    } else {
+      if (t < tMin) return false;
+      if (t < tMax) tMax = t;
+    }
+    return true;
+  };
+
+  if (!checkAxis(-dx, ax - minX)) return false;
+  if (!checkAxis(dx, maxX - ax)) return false;
+  if (!checkAxis(-dz, az - minZ)) return false;
+  if (!checkAxis(dz, maxZ - az)) return false;
+  return tMin <= tMax;
+}
+
+function buildSafeGlidePath(rawPoints: THREE.Vector3[], divisions = 84): SafeGlidePath | null {
   const cleanPts: THREE.Vector3[] = [];
   for (const p of rawPoints) {
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) {
@@ -147,7 +185,35 @@ function SmartShadowManager({
 }
 
 /**
- * Zero-allocation live FPS, frame-time, and WebGL renderer diagnostics exposed on window.__GRHA_PERF__().
+ * Keeps ACES Filmic exposure calibrated cleanly per floor (slightly brighter inside semi-basement LG).
+ */
+function ExposureCalibrator({
+  isDaylight,
+  viewMode,
+  activeCctvId,
+}: {
+  isDaylight: boolean;
+  viewMode: ViewFloorMode;
+  activeCctvId: CctvId | null;
+}) {
+  const { gl } = useThree();
+
+  useEffect(() => {
+    const activeFloor = activeCctvId ? CCTV_CAMERAS[activeCctvId].floor : viewMode;
+    if (activeFloor === "LOWER_GROUND") {
+      gl.toneMappingExposure = isDaylight ? 1.08 : 1.02;
+    } else if (activeFloor === "GROUND_LOBBY" || activeFloor === "FLOOR_7_RPT") {
+      gl.toneMappingExposure = isDaylight ? 1.05 : 0.98;
+    } else {
+      gl.toneMappingExposure = isDaylight ? 1.04 : 0.94;
+    }
+  }, [gl, isDaylight, viewMode, activeCctvId]);
+
+  return null;
+}
+
+/**
+ * Zero-allocation live FPS, frame-time, and 4-Level Culling diagnostics exposed on window.__GRHA_PERF__().
  */
 function PerfDiagnosticsBridge({
   activeZone,
@@ -156,7 +222,10 @@ function PerfDiagnosticsBridge({
   isCutaway,
   simulationActive,
   showExteriorMicro,
+  showLowerGround,
+  showGroundLobby,
   showFloor7Interior,
+  showFloor7Npcs,
 }: {
   activeZone: ZoneId;
   viewMode: ViewFloorMode;
@@ -164,7 +233,10 @@ function PerfDiagnosticsBridge({
   isCutaway: boolean;
   simulationActive: boolean;
   showExteriorMicro: boolean;
+  showLowerGround: boolean;
+  showGroundLobby: boolean;
   showFloor7Interior: boolean;
+  showFloor7Npcs: boolean;
 }) {
   const { gl } = useThree();
   const statsRef = useRef({
@@ -182,7 +254,10 @@ function PerfDiagnosticsBridge({
     isCutaway,
     simulationActive,
     showExteriorMicro,
+    showLowerGround,
+    showGroundLobby,
     showFloor7Interior,
+    showFloor7Npcs,
   });
 
   useEffect(() => {
@@ -193,7 +268,10 @@ function PerfDiagnosticsBridge({
       isCutaway,
       simulationActive,
       showExteriorMicro,
+      showLowerGround,
+      showGroundLobby,
       showFloor7Interior,
+      showFloor7Npcs,
     };
   }, [
     activeZone,
@@ -202,7 +280,10 @@ function PerfDiagnosticsBridge({
     isCutaway,
     simulationActive,
     showExteriorMicro,
+    showLowerGround,
+    showGroundLobby,
     showFloor7Interior,
+    showFloor7Npcs,
   ]);
 
   useFrame((_, rawDelta) => {
@@ -243,7 +324,10 @@ function PerfDiagnosticsBridge({
       cutaway: metaRef.current.isCutaway,
       simulation: metaRef.current.simulationActive,
       cullingExteriorMicro: !metaRef.current.showExteriorMicro,
+      cullingLowerGround: !metaRef.current.showLowerGround,
+      cullingGroundLobby: !metaRef.current.showGroundLobby,
       cullingFloor7Interior: !metaRef.current.showFloor7Interior,
+      cullingFloor7Npcs: !metaRef.current.showFloor7Npcs,
     });
   }, [gl]);
 
@@ -251,10 +335,10 @@ function PerfDiagnosticsBridge({
 }
 
 /**
- * Calibrated Day/Night Architectural Lighting & Keyed 128px Sky/Cloud IBL Environment:
+ * Calibrated 4-Level Architectural Lighting & Keyed 128px Sky/Cloud IBL Environment:
  * - Zero runtime cost per frame (frames={1}, re-baked only when toggling Daylight/Night)
- * - 4-azimuth cloud reflection bands for crisp aqua-teal curtain wall reflections front & rear
- * - Zero extra exterior pointLights (relies on calibrated emissives + IBL for 60 FPS night mode)
+ * - Softens exterior sun while inside semi-basement LG so Mosque lighting stays warm & authentic
+ * - At most 3 pointLights active on the current indoor floor; 0 pointLights in EXTERIOR
  */
 function GrhaLightingAndIBL({
   isDaylight,
@@ -266,30 +350,52 @@ function GrhaLightingAndIBL({
   activeCctvId: CctvId | null;
 }) {
   const cctvFloor = activeCctvId ? CCTV_CAMERAS[activeCctvId].floor : null;
-  const insideL7 = viewMode === "FLOOR_7_RPT" || cctvFloor === "FLOOR_7_RPT";
-  const insideGf = viewMode === "GROUND_LOBBY" || cctvFloor === "GROUND_LOBBY";
-  const insideLg = viewMode === "LOWER_GROUND" || cctvFloor === "LOWER_GROUND";
+  const activeFloor = cctvFloor ?? viewMode;
+
+  const insideL7 = activeFloor === "FLOOR_7_RPT";
+  const insideGf = activeFloor === "GROUND_LOBBY";
+  const insideLg = activeFloor === "LOWER_GROUND";
+
   const bg = isDaylight ? "#cfe0f0" : "#080f1d";
   const fogColor = isDaylight ? "#d8e5f2" : "#0b1426";
+
+  // Soften exterior direct sun inside semi-basement LG to prevent harsh basement light leaks
+  const sunIntensity = insideLg
+    ? isDaylight
+      ? 0.34
+      : 0.18
+    : isDaylight
+      ? 1.55
+      : 0.52;
+  const ambientIntensity = insideLg
+    ? isDaylight
+      ? 0.72
+      : 0.46
+    : isDaylight
+      ? 0.56
+      : 0.24;
 
   return (
     <>
       <color attach="background" args={[bg]} />
       <fog attach="fog" args={[fogColor, isDaylight ? 210 : 115, isDaylight ? 540 : 290]} />
 
-      <ambientLight intensity={isDaylight ? 0.56 : 0.24} color={isDaylight ? "#f8fbff" : "#94a3b8"} />
+      <ambientLight
+        intensity={ambientIntensity}
+        color={insideLg ? "#fffbf2" : isDaylight ? "#f8fbff" : "#94a3b8"}
+      />
       <hemisphereLight
         args={[
           isDaylight ? "#e8f4ff" : "#334e70",
           isDaylight ? "#64748b" : "#0a111f",
-          isDaylight ? 0.78 : 0.36,
+          insideLg ? 0.52 : isDaylight ? 0.78 : 0.36,
         ]}
       />
 
       {/* Primary Key Sun (Daylight) / Cool Rim Moonlight (Night) */}
       <directionalLight
         position={isDaylight ? [52, 84, 58] : [-44, 76, 48]}
-        intensity={isDaylight ? 1.55 : 0.52}
+        intensity={sunIntensity}
         color={isDaylight ? "#fff9ed" : "#93c5fd"}
         castShadow
         shadow-mapSize-width={2048}
@@ -307,11 +413,11 @@ function GrhaLightingAndIBL({
       {/* Subtle cool sky fill opposite the sun (no shadows -> 0 shadow pass cost) */}
       <directionalLight
         position={isDaylight ? [-48, 36, -52] : [36, 28, 42]}
-        intensity={isDaylight ? 0.32 : 0.16}
+        intensity={insideLg ? 0.14 : isDaylight ? 0.32 : 0.16}
         color={isDaylight ? "#bae6fd" : "#fcd34d"}
       />
 
-      {/* Lantai 7 balanced interior architectural fill lights (active only indoors) */}
+      {/* Lantai 7 balanced interior fill lights (active only indoors L7) */}
       {insideL7 && (
         <>
           <pointLight position={[-1, FLOOR7_Y + 2.8, -11.5]} intensity={16} distance={24} color="#f8fafc" />
@@ -320,21 +426,21 @@ function GrhaLightingAndIBL({
         </>
       )}
 
-      {/* Ground Lobby balanced interior fill lights (active only when inside Ground Lobby) */}
+      {/* Ground Lobby balanced interior fill lights (active only indoors GF) */}
       {insideGf && (
         <>
-          <pointLight position={[0, GROUND_Y + 4.1, 8.5]} intensity={20} distance={24} color="#fffcf5" />
-          <pointLight position={[11.2, GROUND_Y + 3.8, 4.8]} intensity={18} distance={22} color="#f8fafc" />
-          <pointLight position={[-11.2, GROUND_Y + 3.8, -4.5]} intensity={16} distance={22} color="#eff6ff" />
+          <pointLight position={[0, GROUND_Y + 4.1, 8.5]} intensity={20} distance={26} color="#fffcf5" />
+          <pointLight position={[11.2, GROUND_Y + 3.8, 4.8]} intensity={18} distance={24} color="#f8fafc" />
+          <pointLight position={[-11.2, GROUND_Y + 3.8, -4.5]} intensity={16} distance={24} color="#eff6ff" />
         </>
       )}
 
-      {/* Lantai LG balanced interior fill lights (active only when inside Lantai LG) */}
+      {/* Lantai LG balanced interior fill lights (active only indoors LG) */}
       {insideLg && (
         <>
-          <pointLight position={[-1.5, LOWER_GROUND_Y + 2.65, 11.2]} intensity={18} distance={24} color="#fffcf5" />
-          <pointLight position={[0.0, LOWER_GROUND_Y + 2.65, 3.8]} intensity={14} distance={20} color="#f8fafc" />
-          <pointLight position={[-8.5, LOWER_GROUND_Y + 2.65, -9.5]} intensity={14} distance={20} color="#f8fafc" />
+          <pointLight position={[-1.5, LOWER_GROUND_Y + 2.55, 11.2]} intensity={19} distance={24} color="#fffaf0" />
+          <pointLight position={[0.0, LOWER_GROUND_Y + 2.55, 3.8]} intensity={15} distance={22} color="#f8fafc" />
+          <pointLight position={[-8.5, LOWER_GROUND_Y + 2.55, -9.5]} intensity={15} distance={22} color="#f8fafc" />
         </>
       )}
 
@@ -342,7 +448,6 @@ function GrhaLightingAndIBL({
       <Environment key={isDaylight ? "ibl-day" : "ibl-night"} resolution={128} frames={1}>
         {isDaylight ? (
           <>
-            {/* Bright tropical sky zenith */}
             <Lightformer
               form="rect"
               intensity={1.9}
@@ -351,7 +456,6 @@ function GrhaLightingAndIBL({
               rotation={[Math.PI / 2, 0, 0]}
               scale={[80, 80, 1]}
             />
-            {/* Warm sun specular disc */}
             <Lightformer
               form="circle"
               intensity={4.2}
@@ -360,7 +464,6 @@ function GrhaLightingAndIBL({
               scale={[14, 14, 1]}
               target={[0, 0, 0]}
             />
-            {/* 4-Azimuth Soft Jakarta Cloud Reflection Bands (gives authentic front & rear glass cloud sheen) */}
             <Lightformer
               form="rect"
               intensity={2.45}
@@ -393,7 +496,6 @@ function GrhaLightingAndIBL({
               rotation={[0, Math.PI / 2, 0]}
               scale={[80, 20, 1]}
             />
-            {/* Subtle urban ground bounce so glass lower panes don't turn pitch black */}
             <Lightformer
               form="rect"
               intensity={0.55}
@@ -405,7 +507,6 @@ function GrhaLightingAndIBL({
           </>
         ) : (
           <>
-            {/* Deep night sky dome */}
             <Lightformer
               form="rect"
               intensity={0.55}
@@ -414,7 +515,6 @@ function GrhaLightingAndIBL({
               rotation={[Math.PI / 2, 0, 0]}
               scale={[80, 80, 1]}
             />
-            {/* Cool moonlight highlight */}
             <Lightformer
               form="circle"
               intensity={1.2}
@@ -423,7 +523,6 @@ function GrhaLightingAndIBL({
               scale={[12, 12, 1]}
               target={[0, 0, 0]}
             />
-            {/* Warm Jakarta CBD Gatot Subroto horizon city-glow reflections */}
             <Lightformer
               form="rect"
               intensity={0.52}
@@ -509,6 +608,7 @@ function SpatialCameraRig({
   const initializedRef = useRef(false);
   const lastZoneKeyRef = useRef("");
   const lastSeatTickRef = useRef(0);
+  const prevViewModeRef = useRef<ViewFloorMode>(viewMode);
 
   // Live CCTV PTZ state
   const preCctvRef = useRef<{
@@ -553,11 +653,26 @@ function SpatialCameraRig({
     const p = new THREE.Vector3(...preset.position);
     const t = new THREE.Vector3(...preset.target);
     lastZoneKeyRef.current = `${activeZone}-${cameraSnapTick}`;
+    prevViewModeRef.current = viewMode;
     handoffToOrbit(t, p, preset.fov);
-  }, [activeZone, cameraSnapTick, handoffToOrbit]);
+  }, [activeZone, viewMode, cameraSnapTick, handoffToOrbit]);
 
+  /**
+   * 4-Level Architectural SafeGlidePath Router:
+   * - Exterior <-> Exterior: orbits cleanly around the chamfered tower if line crosses building box
+   * - Exterior <-> Ground Lobby: flies through front bullnose canopy entrance threshold
+   * - Indoor <-> Indoor across floors (LG <-> GF <-> L7): glides vertically along 4-Lift Serambi axis
+   * - Indoor <-> Indoor same floor: bypasses the solid Central Core along nearest corridor
+   */
   const startGlide = useCallback(
-    (endPos: THREE.Vector3, endTarget: THREE.Vector3, endFov: number) => {
+    (
+      endPos: THREE.Vector3,
+      endTarget: THREE.Vector3,
+      endFov: number,
+      fromMode: ViewFloorMode,
+      toMode: ViewFloorMode,
+      toCutaway = false,
+    ) => {
       const startPos = camera.position.clone();
       const ctrlTarget = controlsRef.current?.target
         ? (controlsRef.current.target as THREE.Vector3).clone()
@@ -572,15 +687,75 @@ function SpatialCameraRig({
       }
 
       const rawPts: THREE.Vector3[] = [startPos];
-      if (Math.abs(startPos.y - endPos.y) > 8) {
+      const fromIndoor = fromMode !== "EXTERIOR";
+      const toIndoor = toMode !== "EXTERIOR";
+
+      if (toCutaway) {
+        // Lift cleanly upward into overhead cutaway view
         rawPts.push(
           new THREE.Vector3(
             (startPos.x + endPos.x) * 0.5,
-            Math.max(startPos.y, endPos.y) + 4,
-            Math.max(startPos.z, endPos.z) * 0.65,
+            Math.max(startPos.y, endPos.y) + 6,
+            Math.max(startPos.z, endPos.z) + 4,
           ),
         );
+      } else if (!fromIndoor && !toIndoor) {
+        // Exterior <-> Exterior: orbit around chamfered tower instead of cutting through it
+        if (
+          startPos.y < 56 &&
+          endPos.y < 56 &&
+          segmentIntersectsBox2D(startPos.x, startPos.z, endPos.x, endPos.z, -21, 21, -21, 21)
+        ) {
+          const midY = Math.max(startPos.y, endPos.y, 16);
+          const eastWp = new THREE.Vector3(46, midY, 0);
+          const westWp = new THREE.Vector3(-46, midY, 0);
+          const eastCost = startPos.distanceTo(eastWp) + eastWp.distanceTo(endPos);
+          const westCost = startPos.distanceTo(westWp) + westWp.distanceTo(endPos);
+          rawPts.push(eastCost <= westCost ? eastWp : westWp);
+        }
+      } else if (fromIndoor && toIndoor && fromMode !== toMode) {
+        // Cross-floor indoor transition (LG <-> GF <-> L7): ride the 4-Lift Serambi axis (x=0, z=4.6)
+        const startLift = new THREE.Vector3(0, startPos.y, 4.6);
+        const endLift = new THREE.Vector3(0, endPos.y, 4.6);
+        if (startPos.distanceTo(startLift) > 2.2) rawPts.push(startLift);
+        rawPts.push(endLift);
+      } else if (fromIndoor && toIndoor && fromMode === toMode) {
+        // Same-floor indoor transition: detour around solid Central Core if straight segment hits it
+        if (
+          segmentIntersectsBox2D(startPos.x, startPos.z, endPos.x, endPos.z, -5.4, 5.4, -6.4, 2.2)
+        ) {
+          const yMid = (startPos.y + endPos.y) * 0.5;
+          const candidates = [
+            new THREE.Vector3(0, yMid, 4.6),
+            new THREE.Vector3(0, yMid, -7.8),
+            new THREE.Vector3(-7.4, yMid, -1.8),
+            new THREE.Vector3(7.4, yMid, -1.8),
+          ];
+          let bestWp = candidates[0];
+          let bestCost = Infinity;
+          for (const wp of candidates) {
+            const cost = startPos.distanceTo(wp) + wp.distanceTo(endPos);
+            if (cost < bestCost) {
+              bestCost = cost;
+              bestWp = wp;
+            }
+          }
+          rawPts.push(bestWp);
+        }
+      } else {
+        // Exterior <-> Indoor transition
+        const indoorMode = toIndoor ? toMode : fromMode;
+        if (indoorMode === "GROUND_LOBBY") {
+          rawPts.push(new THREE.Vector3(0, GROUND_Y + 2.0, 23.0));
+        } else if (indoorMode === "LOWER_GROUND") {
+          rawPts.push(new THREE.Vector3(0, GROUND_Y + 2.0, 23.0));
+          rawPts.push(new THREE.Vector3(0, LOWER_GROUND_Y + 1.65, 5.2));
+        } else if (indoorMode === "FLOOR_7_RPT") {
+          const approachX = THREE.MathUtils.clamp((startPos.x + endPos.x) * 0.4, -10, 10);
+          rawPts.push(new THREE.Vector3(approachX, FLOOR7_Y + 2.2, 24.5));
+        }
       }
+
       rawPts.push(endPos);
 
       const path = buildSafeGlidePath(rawPts);
@@ -591,7 +766,7 @@ function SpatialCameraRig({
 
       glidePathRef.current = path;
       glideProgressRef.current = 0;
-      glideDurationRef.current = THREE.MathUtils.clamp(dist * 0.032, 0.75, 1.8);
+      glideDurationRef.current = THREE.MathUtils.clamp(path.totalLength * 0.026, 0.78, 1.95);
       glideStartTargetRef.current.copy(ctrlTarget);
       glideEndTargetRef.current.copy(endTarget);
       glideStartFovRef.current = "fov" in camera ? camera.fov : 54;
@@ -608,18 +783,27 @@ function SpatialCameraRig({
     if (zoneKey === lastZoneKeyRef.current) return;
     lastZoneKeyRef.current = zoneKey;
 
+    const fromMode = prevViewModeRef.current;
+    prevViewModeRef.current = viewMode;
+
     const preset = ZONE_CAMERA_PRESETS[activeZone];
     startGlide(
       new THREE.Vector3(...preset.position),
       new THREE.Vector3(...preset.target),
       preset.fov,
+      fromMode,
+      viewMode,
+      activeZone === "L7_CUTAWAY" || isCutaway,
     );
-  }, [activeZone, cameraSnapTick, activeCctvId, startGlide]);
+  }, [activeZone, viewMode, isCutaway, cameraSnapTick, activeCctvId, startGlide]);
 
   // Trigger seat glide when employee workstation clicked
   useEffect(() => {
     if (activeCctvId || !selectedSeat || focusSeatTick === lastSeatTickRef.current) return;
     lastSeatTickRef.current = focusSeatTick;
+
+    const fromMode = prevViewModeRef.current;
+    prevViewModeRef.current = "FLOOR_7_RPT";
 
     const [sx, , sz] = selectedSeat.localPos;
     const cos = Math.cos(selectedSeat.rotY);
@@ -630,7 +814,7 @@ function SpatialCameraRig({
     const endPos = new THREE.Vector3(sx + offX, FLOOR7_Y + 1.52, sz + offZ);
     clampCameraPosition(endPos, "FLOOR_7_RPT", isCutaway);
     const endTarget = new THREE.Vector3(sx, FLOOR7_Y + 0.96, sz);
-    startGlide(endPos, endTarget, 52);
+    startGlide(endPos, endTarget, 52, fromMode, "FLOOR_7_RPT", false);
   }, [selectedSeat, focusSeatTick, activeCctvId, isCutaway, startGlide]);
 
   // Live CCTV mode enter/exit + PTZ drag listeners
@@ -775,12 +959,34 @@ function SpatialCameraRig({
         if (keys.has("a") || keys.has("arrowleft")) _walkDeltaScratch.sub(_rightScratch);
 
         if (_walkDeltaScratch.lengthSq() > 0) {
-          const walkSpeed = viewMode === "FLOOR_7_RPT" && !isCutaway ? 4.4 : 11.0;
+          const isTightIndoors =
+            (viewMode === "FLOOR_7_RPT" && !isCutaway) ||
+            viewMode === "LOWER_GROUND" ||
+            (viewMode === "GROUND_LOBBY" && camera.position.z <= 17.5);
+          const walkSpeed = isTightIndoors ? 4.4 : 10.5;
           _walkDeltaScratch.normalize().multiplyScalar(delta * walkSpeed);
+
           const prevX = camera.position.x;
+          const prevY = camera.position.y;
           const prevZ = camera.position.z;
+          const prevGroundY =
+            viewMode === "EXTERIOR" || (viewMode === "GROUND_LOBBY" && prevZ > 17.2)
+              ? getExteriorGroundY(prevX, prevZ)
+              : null;
+
           camera.position.x += _walkDeltaScratch.x;
           camera.position.z += _walkDeltaScratch.z;
+
+          // Smooth terrain-following up & down ramps/stairs during ground-level walkthroughs
+          if (prevGroundY !== null && prevY - prevGroundY < 3.6) {
+            const nextGroundY = getExteriorGroundY(camera.position.x, camera.position.z);
+            const elevDelta = nextGroundY - prevGroundY;
+            if (Math.abs(elevDelta) > 0.0001) {
+              camera.position.y += elevDelta;
+              controlsRef.current.target.y += elevDelta;
+            }
+          }
+
           clampCameraPosition(camera.position, viewMode, isCutaway);
           const mx = camera.position.x - prevX;
           const mz = camera.position.z - prevZ;
@@ -806,11 +1012,11 @@ function SpatialCameraRig({
     }
   });
 
-  const maxPolar = viewMode === "FLOOR_7_RPT" && isCutaway ? Math.PI * 0.48 : Math.PI * 0.56;
   const isIndoors =
     (viewMode === "FLOOR_7_RPT" && !isCutaway) ||
     viewMode === "LOWER_GROUND" ||
     viewMode === "GROUND_LOBBY";
+  const maxPolar = viewMode === "FLOOR_7_RPT" && isCutaway ? Math.PI * 0.48 : Math.PI * 0.56;
   const maxDist = isIndoors ? 24 : 165;
 
   return (
@@ -846,23 +1052,21 @@ export function GrhaScene3D({
 }: GrhaScene3DProps) {
   const [isGliding, setIsGliding] = useState(false);
 
-  // Smart Zone Visibility Culling (uses visible={...}, never unmounts -> 0ms switch stutter)
+  // 4-Level Strict Visibility Culling (uses visible={...}, never unmounts -> 0ms switch stutter)
   const cctvFloor = activeCctvId ? CCTV_CAMERAS[activeCctvId].floor : null;
   const isFloor7Cctv = cctvFloor === "FLOOR_7_RPT";
   const isGroundCctv = cctvFloor === "GROUND_LOBBY";
   const isLgCctv = cctvFloor === "LOWER_GROUND";
-  const isExtGateCctv = activeCctvId === "CAM_EXT_GATE";
+  const isExtGateCctv = cctvFloor === "EXTERIOR";
 
-  // Floor 7 RPT architectural interior stays visible from EXTERIOR as a living showcase band!
+  // Floor 7 RPT stays visible from EXTERIOR as a living architectural diorama showcase
   const showFloor7Interior =
     isGliding ||
     viewMode === "FLOOR_7_RPT" ||
     viewMode === "EXTERIOR" ||
     isFloor7Cctv;
-  // Heavy animated NPCs & CCTV domes only run when actually inside Floor 7
   const showFloor7Npcs =
     isGliding || viewMode === "FLOOR_7_RPT" || isFloor7Cctv;
-  // Ground Lobby visible inside GROUND_LOBBY, Ground CCTV, & through clear entrance glass in EXTERIOR
   const showGroundLobby =
     isGliding ||
     viewMode === "GROUND_LOBBY" ||
@@ -905,7 +1109,12 @@ export function GrhaScene3D({
       >
         <SmartShadowManager
           simulationActive={simulationActive}
-          dirtyKey={`${isDaylight}-${isCutaway}-${viewMode}-${activeZone}-${isGliding}`}
+          dirtyKey={`${isDaylight}-${isCutaway}-${viewMode}-${activeZone}-${activeCctvId ?? "none"}-${isGliding}`}
+        />
+        <ExposureCalibrator
+          isDaylight={isDaylight}
+          viewMode={viewMode}
+          activeCctvId={activeCctvId}
         />
         <PerfDiagnosticsBridge
           activeZone={activeZone}
@@ -914,7 +1123,10 @@ export function GrhaScene3D({
           isCutaway={isCutaway}
           simulationActive={simulationActive}
           showExteriorMicro={showExteriorMicro}
+          showLowerGround={showLowerGround}
+          showGroundLobby={showGroundLobby}
           showFloor7Interior={showFloor7Interior}
+          showFloor7Npcs={showFloor7Npcs}
         />
         <GrhaLightingAndIBL
           isDaylight={isDaylight}
@@ -929,10 +1141,10 @@ export function GrhaScene3D({
           isCutaway={isCutaway}
         />
 
-        {/* Surrounding Roads, Tol Dalam Kota & Skyline Context (Always visible through L7 glass!) */}
+        {/* Surrounding Roads, Tol Dalam Kota & Skyline Context */}
         <GatotSubrotoCampusMesh isDaylight={isDaylight} />
 
-        {/* Ground Gate, Monument Sign, 46 Parked Cars, 35 Motors & Moving Traffic (Culled indoors L7) */}
+        {/* Ground Gates, Monument Sign, 56 Parked Cars, 35 Motors, 42 Trees, 8 Stalls & Traffic */}
         <group visible={showExteriorMicro}>
           <GrhaGateAndSignageMesh
             isDaylight={isDaylight}
