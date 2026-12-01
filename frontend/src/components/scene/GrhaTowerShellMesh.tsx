@@ -451,16 +451,41 @@ export function GrhaTowerShellMesh({
             <boxGeometry args={[glassSpan, 0.52, 0.45]} />
             <meshStandardMaterial map={acpBoxTex || undefined} color={acpTint} roughness={0.38} metalness={0.28} />
           </mesh>
+          {/* Mezzanine L2 Reflective Aqua-Teal Glazing Band matching image_9aa9e8.jpg */}
           <mesh position={[0, 6.9, -zSign * 0.12]}>
             <boxGeometry args={[glassSpan, 3.0, 0.14]} />
             <meshStandardMaterial
-              color={lobbyGlassColor}
-              metalness={0.74}
-              roughness={0.14}
+              color={isDaylight ? "#2c848c" : "#123840"}
+              metalness={0.78}
+              roughness={0.12}
+              envMapIntensity={glassEnvIntensity}
               transparent
-              opacity={0.82}
+              opacity={0.84}
             />
           </mesh>
+          {/* Main Entrance Automatic Sliding Glass Door Portal & Warm Transom (South Front) */}
+          {zSign > 0 && (
+            <group position={[0, 0.6, 0.08]}>
+              <mesh position={[0, 2.55, 0]}>
+                <boxGeometry args={[5.4, 0.24, 0.22]} />
+                <meshStandardMaterial color="#cbd5e1" metalness={0.82} roughness={0.22} />
+              </mesh>
+              {[-2.62, -1.2, 1.2, 2.62].map((dx, di) => (
+                <mesh key={`edj-${di}`} position={[dx, 1.25, 0]}>
+                  <boxGeometry args={[0.1, 2.5, 0.16]} />
+                  <meshStandardMaterial color="#cbd5e1" metalness={0.82} roughness={0.22} />
+                </mesh>
+              ))}
+              <mesh position={[0, 2.42, 0.06]}>
+                <boxGeometry args={[4.8, 0.04, 0.08]} />
+                <meshStandardMaterial
+                  color="#fffbeb"
+                  emissive="#fde68a"
+                  emissiveIntensity={isDaylight ? 0.25 : 1.1}
+                />
+              </mesh>
+            </group>
+          )}
         </group>
       ))}
 
@@ -740,6 +765,21 @@ export function GrhaTowerShellMesh({
               <boxGeometry args={[9.6, 2.7, 7.8]} />
               <meshStandardMaterial color={isDaylight ? "#b4bcc6" : "#475569"} roughness={0.72} />
             </mesh>
+            {/* Rooftop Lightning Arrestor & Telecom Mast (NW corner matching image_9acba8.jpg) */}
+            <group position={[-13.8, 0, 12.6]}>
+              <mesh position={[0, 3.2, 0]}>
+                <cylinderGeometry args={[0.04, 0.11, 6.4, 8]} />
+                <meshStandardMaterial color="#cbd5e1" metalness={0.75} roughness={0.28} />
+              </mesh>
+              <mesh position={[0, 6.45, 0]}>
+                <sphereGeometry args={[0.14, 10, 8]} />
+                <meshStandardMaterial
+                  color="#ef4444"
+                  emissive="#ef4444"
+                  emissiveIntensity={isDaylight ? 0.35 : 2.2}
+                />
+              </mesh>
+            </group>
             {/* Central Penthouse Skylight/Louver Box */}
             <mesh position={[0, 2.86, -1.1]} castShadow>
               <boxGeometry args={[4.4, 0.36, 3.6]} />
@@ -804,7 +844,7 @@ export function GrhaTowerShellMesh({
 
       <instancedMesh ref={podiumSlotRef} args={[undefined, undefined, totalPodiumSlots]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#18242b" metalness={0.6} roughness={0.24} />
+        <meshStandardMaterial color="#18242b" metalness={0.74} roughness={0.18} envMapIntensity={1.2} />
       </instancedMesh>
 
       <instancedMesh

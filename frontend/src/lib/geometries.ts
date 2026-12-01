@@ -525,6 +525,59 @@ export function getHiAceCabinGeometry(): THREE.BufferGeometry {
   return g;
 }
 
+/**
+ * Sleek tapering skyscraper shaft (matches The Tower by Alam Sutera, Gatot Subroto).
+ * Uses BoxGeometry vertex tapering so all 4 facade UVs remain crisp & undistorted.
+ * Base sits at y = 0, top sits at y = height.
+ */
+export function getTaperedSkyscraperGeometry(
+  baseW: number,
+  baseD: number,
+  topW: number,
+  topD: number,
+  height: number,
+): THREE.BufferGeometry {
+  const key = `tapered_tower_v4|${baseW}|${baseD}|${topW}|${topD}|${height}`;
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const g = new THREE.BoxGeometry(baseW, height, baseD, 1, 12, 1);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const rx = topW / baseW;
+  const rz = topD / baseD;
+
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const t = (y + height / 2) / height;
+    const sx = THREE.MathUtils.lerp(1, rx, t);
+    const sz = THREE.MathUtils.lerp(1, rz, t);
+    pos.setX(i, pos.getX(i) * sx);
+    pos.setZ(i, pos.getZ(i) * sz);
+  }
+  pos.needsUpdate = true;
+  g.translate(0, height / 2, 0);
+  g.computeVertexNormals();
+  geomCache.set(key, g);
+  return g;
+}
+
+/**
+ * Natural drooping EV fast-charger cable curving from SPKLU wallbox into the parked EV SUV.
+ */
+export function getEvChargingCableGeometry(): THREE.BufferGeometry {
+  return getCachedTubeGeometry(
+    "ev_spklu_cable_v4",
+    [
+      [-1.24, 1.05, 0.24],
+      [-0.96, 0.56, 0.65],
+      [-0.52, 0.48, 1.08],
+      [-0.08, 0.72, 1.24],
+    ],
+    0.028,
+    18,
+  );
+}
+
 export function getCachedTubeGeometry(
   key: string,
   points: Array<[number, number, number]>,

@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { PODIUM_Y } from "@/data/buildingConfig";
 import { getHiAceBodyGeometry, getHiAceCabinGeometry } from "@/lib/geometries";
+import { getFoliageCanopyTexture } from "@/lib/textures";
 
 export interface ExteriorInstancedAssetsProps {
   isDaylight: boolean;
@@ -693,6 +694,7 @@ export function ExteriorInstancedAssets({
   const motorBodyGeo = useMemo(() => getMotorBodyGeometry(), []);
   const carWheelGeo = useMemo(() => getCarWheelGeometry(), []);
   const carShadowGeo = useMemo(() => getGroundShadowGeometry(2.05, 3.95), []);
+  const foliageTex = useMemo(() => getFoliageCanopyTexture(), []);
 
   const busLowerGeo = useMemo(() => getBusBodyPartGeometry("tj_bus_lower_v1", 11.1, 0.98, 2.46, 0.36, 0.08), []);
   const busUpperGeo = useMemo(() => getBusBodyPartGeometry("tj_bus_upper_v1", 11.0, 1.56, 2.42, 1.34, 0.08), []);
@@ -1256,11 +1258,11 @@ export function ExteriorInstancedAssets({
       </instancedMesh>
       <instancedMesh ref={treeLowerRef} args={[undefined, undefined, TREE_COUNT * 2]} castShadow receiveShadow frustumCulled={false}>
         <dodecahedronGeometry args={[1.55, 1]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.88} />
+        <meshStandardMaterial map={foliageTex || undefined} color="#ffffff" roughness={0.92} />
       </instancedMesh>
       <instancedMesh ref={treeUpperRef} args={[undefined, undefined, TREE_COUNT * 2]} castShadow receiveShadow frustumCulled={false}>
         <dodecahedronGeometry args={[1.22, 1]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.85} />
+        <meshStandardMaterial map={foliageTex || undefined} color="#ffffff" roughness={0.88} />
       </instancedMesh>
 
       {/* ==================== 4. 8 SCULPTED CLOUD-PRUNED BONSAIS ==================== */}
@@ -1270,7 +1272,7 @@ export function ExteriorInstancedAssets({
       </instancedMesh>
       <instancedMesh ref={bonsaiPadRef} args={[undefined, undefined, BONSAI_COUNT * 5]} castShadow frustumCulled={false}>
         <dodecahedronGeometry args={[1.0, 1]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.86} />
+        <meshStandardMaterial map={foliageTex || undefined} color="#ffffff" roughness={0.9} />
       </instancedMesh>
 
       {/* ==================== 5. 8 BLUE TARP STREET VENDOR STALLS ==================== */}

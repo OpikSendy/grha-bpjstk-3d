@@ -1285,6 +1285,99 @@ export interface SignTextureOptions {
   subText?: string;
 }
 
+/**
+ * Procedural dappled tropical leaf canopy texture so instanced shade trees & bonsais
+ * read as textured foliage rather than smooth flat spheres (0 extra draw calls).
+ */
+export function getFoliageCanopyTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "tropical_foliage_canopy_v4";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(256, 256);
+  if (g) {
+    g.fillStyle = "#b8cbb2";
+    g.fillRect(0, 0, 256, 256);
+
+    for (let i = 0; i < 650; i++) {
+      const x = (i * 97 + (i % 7) * 19) % 256;
+      const y = (i * 151 + (i % 11) * 13) % 256;
+      const rx = 5 + (i % 7);
+      const ry = 3 + (i % 4);
+      const rot = ((i * 43) % 314) / 100;
+      const tone = i % 3;
+      g.fillStyle =
+        tone === 0
+          ? "rgba(255, 255, 255, 0.34)"
+          : tone === 1
+            ? "rgba(35, 65, 32, 0.38)"
+            : "rgba(180, 215, 165, 0.28)";
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  return registerTex(key, c, 2, 2);
+}
+
+/**
+ * Iconic Widya Chandra / Gatot Subroto roadside LED Videotron Billboard texture.
+ */
+export function getVideotronBillboardTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "gatot_subroto_videotron_v4";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(512, 256);
+  if (g) {
+    const grad = g.createLinearGradient(0, 0, 512, 256);
+    grad.addColorStop(0, "#0c4a6e");
+    grad.addColorStop(0.55, "#0369a1");
+    grad.addColorStop(1, "#14532d");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 512, 256);
+
+    g.fillStyle = "rgba(57, 181, 74, 0.38)";
+    g.beginPath();
+    g.moveTo(0, 256);
+    g.quadraticCurveTo(220, 120, 512, 160);
+    g.lineTo(512, 256);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = "#d4e119";
+    g.fillRect(28, 30, 14, 196);
+
+    g.textAlign = "left";
+    g.fillStyle = "#bae6fd";
+    g.font = '700 22px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("KORIDOR BISNIS GATOT SUBROTO · JAKARTA SELATAN", 58, 66);
+
+    g.fillStyle = "#ffffff";
+    g.font = '800 44px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("KERJA KERAS", 58, 128);
+    g.fillStyle = "#fde047";
+    g.fillText("BEBAS CEMAS", 58, 180);
+
+    g.fillStyle = "#ecfdf5";
+    g.font = '600 18px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("BPJS KETENAGAKERJAAN · WIDYA CHANDRA LED", 58, 222);
+
+    g.fillStyle = "rgba(0, 0, 0, 0.14)";
+    for (let y = 0; y < 256; y += 6) {
+      g.fillRect(0, y, 512, 1.5);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
 export function createSignTexture(
   text: string,
   opts: SignTextureOptions = {},

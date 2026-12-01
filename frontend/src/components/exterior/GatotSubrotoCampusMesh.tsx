@@ -6,10 +6,16 @@ import { DROP_OFF_Y, GROUND_Y, TOWER_D, TOWER_W } from "@/data/buildingConfig";
 import {
   getArchedShelterRoofGeometry,
   getBeveledPadGeometry,
+  getEvChargingCableGeometry,
   getSlopedParapetGeometry,
   getSlopedRampGeometry,
+  getTaperedSkyscraperGeometry,
 } from "@/lib/geometries";
-import { createSignTexture, getLightOakTexture } from "@/lib/textures";
+import {
+  createSignTexture,
+  getLightOakTexture,
+  getVideotronBillboardTexture,
+} from "@/lib/textures";
 
 export interface GatotSubrotoCampusMeshProps {
   isDaylight: boolean;
@@ -321,16 +327,23 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
 
   const halteSignTex = useMemo(
     () =>
-      createSignTexture("HALTE BPJAMSOSTEK", {
-        width: 512,
+      createSignTexture("WIDYA CHANDRA TELKOMSEL", {
+        width: 640,
         height: 112,
         bg: "#0c4a6e",
         fg: "#f8fafc",
-        fontSize: 38,
-        subText: "TRANSJAKARTA · KORIDOR 9 GATOT SUBROTO",
+        border: "#ef4444",
+        fontSize: 34,
+        subText: "TRANSJAKARTA 913 · KORIDOR 9 GATOT SUBROTO",
       }),
     [],
   );
+  const videotronTex = useMemo(() => getVideotronBillboardTexture(), []);
+  const theTowerTaperGeo = useMemo(
+    () => getTaperedSkyscraperGeometry(18.5, 23.0, 13.4, 16.6, 146.0),
+    [],
+  );
+  const evCableGeo = useMemo(() => getEvChargingCableGeometry(), []);
 
   const tollGantryTex = useMemo(
     () =>
@@ -483,7 +496,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
   const wallBushRef = useRef<THREE.InstancedMesh>(null);
 
   const stallLineCount = 78; // 44 front + 4 backbones + 4 aisle + 3 retaining + 6 eastLeft + 9 eastRight + 4 hiAce + 4 westGuest
-  const wheelStopCount = 40;
+  const wheelStopCount = 60; // 40 front + 5 eastLeft + 8 eastRight + 3 HiAce + 4 westGuest/EV
   const curbBlockCount = 112; // 22 drvW + 10 drvE + 34 curvedWestGarden + 28 polriW + 18 polriRear
   const bollardCount = 30;
   const roadDashCount = 156;
@@ -573,7 +586,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       stallLineRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 2. Precast concrete wheel stops (40 front bays)
+    // 2. Precast concrete wheel stops (40 front + 5 eastLeft + 8 eastRight + 3 HiAce + 4 westGuest/EV = 60)
     if (wheelStopRef.current) {
       let idx = 0;
       const stopZ = [33.6, 34.4, 44.7, 45.5];
@@ -585,6 +598,38 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
           dummy.updateMatrix();
           wheelStopRef.current.setMatrixAt(idx++, dummy.matrix);
         }
+      }
+      // East Left (5 cars)
+      for (const ez of [10.5, 4.2, 1.4, -1.4, -4.2]) {
+        dummy.position.set(27.95, 0.065, ez);
+        dummy.rotation.set(0, Math.PI / 2, 0);
+        dummy.scale.set(1.55, 0.09, 0.18);
+        dummy.updateMatrix();
+        wheelStopRef.current.setMatrixAt(idx++, dummy.matrix);
+      }
+      // East Right (8 cars)
+      for (const ez of [12.5, 9.85, 7.2, 4.55, 1.9, -0.75, -3.4, -6.05]) {
+        dummy.position.set(40.65, 0.065, ez);
+        dummy.rotation.set(0, Math.PI / 2, 0);
+        dummy.scale.set(1.55, 0.09, 0.18);
+        dummy.updateMatrix();
+        wheelStopRef.current.setMatrixAt(idx++, dummy.matrix);
+      }
+      // East Rear 3 HiAce Vans
+      for (const hx of [30.2, 33.4, 36.6]) {
+        dummy.position.set(hx, 0.065, -14.85);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1.85, 0.11, 0.22);
+        dummy.updateMatrix();
+        wheelStopRef.current.setMatrixAt(idx++, dummy.matrix);
+      }
+      // West Guest (3) + EV (1)
+      for (const wz of [5.2, 2.6, 0.0, -2.8]) {
+        dummy.position.set(-27.2, 0.065, wz);
+        dummy.rotation.set(0, Math.PI / 2, 0);
+        dummy.scale.set(1.55, 0.09, 0.18);
+        dummy.updateMatrix();
+        wheelStopRef.current.setMatrixAt(idx++, dummy.matrix);
       }
       wheelStopRef.current.instanceMatrix.needsUpdate = true;
     }
@@ -1023,6 +1068,10 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
             </mesh>
           )}
         </group>
+        {/* Plugged-in Black EV Fast-Charging Cable curving into the White EV SUV */}
+        <mesh geometry={evCableGeo} dispose={null}>
+          <meshStandardMaterial color="#18181b" roughness={0.45} metalness={0.25} />
+        </mesh>
       </group>
 
       {/* 3. Ruang Merokok Samping (West Wall: X = -27.5..-24.1, Z = -7.2..-12.6 — DEAD-STRAIGHT aligned with Motor Canopy!) */}
@@ -1067,6 +1116,23 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
             <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.3} />
           </mesh>
         ))}
+        {/* Architectural Wood-Slat Privacy Backscreen + Standing Bar Ledge + Warm Canopy LED Strip */}
+        <mesh position={[-1.62, 1.38, 0]}>
+          <boxGeometry args={[0.08, 2.4, 5.1]} />
+          <meshStandardMaterial map={oakTex || undefined} color="#a87948" roughness={0.58} />
+        </mesh>
+        <mesh position={[1.38, 1.05, 0]} castShadow>
+          <boxGeometry args={[0.38, 0.06, 3.2]} />
+          <meshStandardMaterial map={oakTex || undefined} color="#caa06b" roughness={0.48} />
+        </mesh>
+        <mesh position={[0, 2.6, 0]}>
+          <boxGeometry args={[0.16, 0.03, 4.4]} />
+          <meshStandardMaterial
+            color="#fffbeb"
+            emissive="#fde68a"
+            emissiveIntensity={isDaylight ? 0.2 : 1.35}
+          />
+        </mesh>
         {smokingSignTex && (
           <mesh position={[1.76, 2.56, 0]} rotation={[0, Math.PI / 2, 0]}>
             <planeGeometry args={[1.55, 0.44]} />
@@ -1140,6 +1206,13 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
             />
           </mesh>
         ))}
+        {/* Heavy Black-Yellow Rubber Loading Dock Bumpers flanking Masjid/Loading Door */}
+        {[-1.32, 1.32].map((bz, bi) => (
+          <mesh key={`lbump-${bi}`} position={[0.1, 0.72, bz]}>
+            <boxGeometry args={[0.14, 0.56, 0.2]} />
+            <meshStandardMaterial color="#18181b" roughness={0.78} />
+          </mesh>
+        ))}
         {masjidLoadingSignTex && (
           <mesh position={[1.18, 2.58, 0]} rotation={[0, Math.PI / 2, 0]}>
             <planeGeometry args={[2.55, 0.56]} />
@@ -1171,6 +1244,44 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <boxGeometry args={[14.0, 0.026, 3.0]} />
         <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
       </mesh>
+      {/* Compact Front Parking Payment / Tap-Card Booth beside Main Driveway (X = 4.6, Z = 48.5) */}
+      <group position={[4.6, 0, 48.5]}>
+        <mesh position={[0, 1.05, 0]} castShadow>
+          <boxGeometry args={[1.35, 2.1, 1.55]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.48} />
+        </mesh>
+        <mesh position={[0, 2.18, 0]} castShadow>
+          <boxGeometry args={[1.65, 0.16, 1.85]} />
+          <meshStandardMaterial color="#146c43" roughness={0.4} />
+        </mesh>
+        <mesh position={[0.69, 1.35, 0]}>
+          <boxGeometry args={[0.04, 0.82, 1.05]} />
+          <meshStandardMaterial color="#93c5fd" metalness={0.6} roughness={0.14} transparent opacity={0.72} />
+        </mesh>
+      </group>
+      {/* 2 Tall Front Parking Lot Dual-Head LED Floodlight Masts */}
+      {[-12.0, 2.8].map((fx, fi) => (
+        <group key={`pflood-${fi}`} position={[fx, 0, 39.6]}>
+          <mesh position={[0, 3.6, 0]}>
+            <cylinderGeometry args={[0.07, 0.11, 7.2, 8]} />
+            <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 7.2, 0]}>
+            <boxGeometry args={[1.25, 0.1, 0.12]} />
+            <meshStandardMaterial color="#334155" roughness={0.4} />
+          </mesh>
+          {[-0.45, 0.45].map((hx, hi) => (
+            <mesh key={`pfh-${hi}`} position={[hx, 7.12, 0]}>
+              <boxGeometry args={[0.32, 0.12, 0.28]} />
+              <meshStandardMaterial
+                color="#ffffff"
+                emissive="#fef08a"
+                emissiveIntensity={isDaylight ? 0.15 : 1.55}
+              />
+            </mesh>
+          ))}
+        </group>
+      ))}
 
       {/* ==================== 3. ELEVATED DROP-OFF PODIUM (+1.80m), STAIRS #1 & #2, WHEELCHAIR RAMP & ALL 4 RAMPS ==================== */}
       <mesh position={[-1.5, DROP_OFF_Y / 2, (plinthZ + 27.5) / 2]} castShadow receiveShadow>
@@ -1604,6 +1715,32 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
           <boxGeometry args={[14.2, 0.28, 2.2]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.52} />
         </mesh>
+        {/* JPO Glass Elevator Tower Shaft at North Sidewalk Access (matching Widya Chandra JPO lift) */}
+        <group position={[-2.9, 0, 57.6]}>
+          <mesh position={[0, 4.2, 0]} castShadow>
+            <boxGeometry args={[2.2, 8.4, 2.2]} />
+            <meshStandardMaterial
+              color="#93c5fd"
+              metalness={0.55}
+              roughness={0.14}
+              transparent
+              opacity={0.48}
+              depthWrite={false}
+            />
+          </mesh>
+          <mesh position={[0, 8.5, 0]} castShadow>
+            <boxGeometry args={[2.45, 0.35, 2.45]} />
+            <meshStandardMaterial color="#0284c7" roughness={0.35} />
+          </mesh>
+          {[
+            [-1.05, -1.05], [1.05, -1.05], [-1.05, 1.05], [1.05, 1.05],
+          ].map(([cx, cz], ci) => (
+            <mesh key={`jlc-${ci}`} position={[cx, 4.2, cz]}>
+              <boxGeometry args={[0.14, 8.4, 0.14]} />
+              <meshStandardMaterial color="#cbd5e1" metalness={0.65} roughness={0.28} />
+            </mesh>
+          ))}
+        </group>
         <mesh position={[-5.2, 3.55, 71.2]} rotation={[0, 0, 0.44]} castShadow>
           <boxGeometry args={[11.6, 0.26, 2.1]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.5} />
@@ -1657,6 +1794,30 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       </group>
 
       {/* ==================== 7. JL. GATOT SUBROTO & JL. TOL DALAM KOTA ==================== */}
+      {/* Iconic Roadside Videotron LED Widya Chandra on Jl. Gatot Subroto */}
+      <group position={[-30.5, 0, 58.9]} rotation={[0, 0.24, 0]}>
+        <mesh position={[0, 3.6, 0]} castShadow>
+          <cylinderGeometry args={[0.26, 0.34, 7.2, 10]} />
+          <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 8.4, 0]} castShadow>
+          <boxGeometry args={[8.4, 4.2, 0.48]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.38} />
+        </mesh>
+        {videotronTex && (
+          <mesh position={[0, 8.4, 0.26]}>
+            <planeGeometry args={[8.0, 3.85]} />
+            <meshStandardMaterial
+              map={videotronTex}
+              emissiveMap={videotronTex}
+              emissive="#ffffff"
+              emissiveIntensity={isDaylight ? 0.52 : 1.15}
+              polygonOffset
+              polygonOffsetFactor={-2}
+            />
+          </mesh>
+        )}
+      </group>
       <mesh position={[0, -0.04, 66.0]} receiveShadow>
         <boxGeometry args={[240, 0.08, 14.0]} />
         <meshStandardMaterial map={roadTex || undefined} color={asphaltColor} roughness={0.85} />
@@ -1767,39 +1928,61 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         ))}
       </group>
 
-      {/* ==================== 9. JAKARTA CBD NEIGHBOR SKYLINE MASSES ==================== */}
-      <group position={[-62, 0, -18]}>
-        <mesh position={[0, 6.5, 0]} castShadow receiveShadow>
-          <boxGeometry args={[17.5, 13.0, 23.5]} />
+      {/* ==================== 9. REAL-WORLD JAKARTA CBD NEIGHBOR SKYLINE (KARET SEMANGGI & KUNINGAN BARAT) ==================== */}
+      {/* 9A. THE TOWER BY ALAM SUTERA (West-NW Landmark: Iconic 50-Floor Tapering Glass Tower) */}
+      <group position={[-66, 0, -14]}>
+        <mesh position={[0, 6.5, 0]} receiveShadow>
+          <boxGeometry args={[20.5, 13.0, 25.5]} />
           <meshStandardMaterial color={isDaylight ? "#475569" : "#0f172a"} roughness={0.48} />
         </mesh>
-        <mesh position={[0, 56.0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[15.8, 112.0, 21.0]} />
+        <mesh geometry={theTowerTaperGeo} position={[0, 12.5, 0]} castShadow receiveShadow>
           <meshStandardMaterial
             map={theTowerTex || undefined}
             color={isDaylight ? "#dbeafe" : "#94a3b8"}
-            metalness={0.78}
-            roughness={0.18}
+            metalness={0.8}
+            roughness={0.16}
           />
         </mesh>
-        {[-7.95, 7.95].map((fx, fi) => (
-          <mesh key={`ttfin-${fi}`} position={[fx, 58.0, 10.45]}>
-            <boxGeometry args={[0.45, 114.0, 0.45]} />
-            <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#475569"} metalness={0.6} roughness={0.28} />
-          </mesh>
-        ))}
-        <mesh position={[0, 115.2, -1.2]} rotation={[0.14, 0, 0]}>
-          <boxGeometry args={[14.8, 7.2, 18.4]} />
-          <meshStandardMaterial
-            color={isDaylight ? "#94a3b8" : "#1e293b"}
-            metalness={0.68}
-            roughness={0.24}
-          />
+        <mesh position={[0, 160.2, 0]}>
+          <boxGeometry args={[13.2, 3.6, 16.4]} />
+          <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#1e293b"} metalness={0.72} roughness={0.24} />
+        </mesh>
+        <mesh position={[0, 162.5, 0]}>
+          <sphereGeometry args={[0.45, 8, 8]} />
+          <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={isDaylight ? 0.3 : 2.0} />
         </mesh>
       </group>
 
+      {/* 9B. APARTEMEN TAMANSARI SEMANGGI (Twin Tall Residential Towers along Jl. Komp. Polri) */}
+      {[
+        { pos: [-54, 0, -68] as [number, number, number], w: 22, h: 86, d: 16 },
+        { pos: [-26, 0, -76] as [number, number, number], w: 20, h: 74, d: 15 },
+      ].map((apt, ai) => (
+        <group key={`tamansari-${ai}`} position={apt.pos}>
+          <mesh position={[0, apt.h / 2, 0]}>
+            <boxGeometry args={[apt.w, apt.h, apt.d]} />
+            <meshStandardMaterial
+              map={eastRibbonTex || undefined}
+              color={isDaylight ? "#f1f5f9" : "#64748b"}
+              roughness={0.48}
+            />
+          </mesh>
+          {[-apt.w * 0.32, 0, apt.w * 0.32].map((fx, fi) => (
+            <mesh key={`tsf-${fi}`} position={[fx, apt.h / 2, apt.d / 2 + 0.16]}>
+              <boxGeometry args={[1.1, apt.h, 0.36]} />
+              <meshStandardMaterial color={isDaylight ? "#f8fafc" : "#475569"} roughness={0.55} />
+            </mesh>
+          ))}
+          <mesh position={[0, apt.h + 1.4, 0]}>
+            <boxGeometry args={[apt.w - 3, 2.8, apt.d - 3]} />
+            <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#334155"} roughness={0.58} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* 9C. EAST NEIGHBOR COMPLEX: RIBBON-GLASS CYLINDRICAL DRUM TOWER + WISMA ARGO MANUNGGAL */}
       <group position={[62, 0, 2]}>
-        <mesh position={[0, 5.5, 0]} castShadow receiveShadow>
+        <mesh position={[0, 5.5, 0]} receiveShadow>
           <boxGeometry args={[21.5, 11.0, 24.5]} />
           <meshStandardMaterial color={isDaylight ? "#e2e8f0" : "#475569"} roughness={0.54} />
         </mesh>
@@ -1811,41 +1994,76 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         ))}
         <mesh position={[1.2, 29.0, 0]} castShadow receiveShadow>
           <boxGeometry args={[18.8, 36.0, 21.8]} />
-          <meshStandardMaterial
-            map={eastRibbonTex || undefined}
-            color="#ffffff"
-            metalness={0.68}
-            roughness={0.2}
-          />
+          <meshStandardMaterial map={eastRibbonTex || undefined} color="#ffffff" metalness={0.68} roughness={0.2} />
         </mesh>
         <mesh position={[-8.2, 27.5, -9.8]} castShadow>
           <cylinderGeometry args={[4.4, 4.4, 38.5, 20]} />
-          <meshStandardMaterial
-            map={eastRibbonTex || undefined}
-            color="#ffffff"
-            metalness={0.74}
-            roughness={0.16}
-          />
+          <meshStandardMaterial map={eastRibbonTex || undefined} color="#ffffff" metalness={0.74} roughness={0.16} />
         </mesh>
         <mesh position={[1.2, 48.0, 0]}>
           <boxGeometry args={[16.2, 2.2, 18.8]} />
           <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#334155"} roughness={0.48} />
         </mesh>
       </group>
+      <group position={[96, 0, 14]}>
+        <mesh position={[0, 34, 0]}>
+          <boxGeometry args={[24, 68, 22]} />
+          <meshStandardMaterial
+            map={theTowerTex || undefined}
+            color={isDaylight ? "#cbd5e1" : "#64748b"}
+            metalness={0.62}
+            roughness={0.28}
+          />
+        </mesh>
+      </group>
 
+      {/* 9D. REAR JL. KOMP. POLRI LOW-RISE COMPOUND & MAROON-ROOFED HALL */}
       {[
-        { pos: [-66, 28, 112] as [number, number, number], size: [22, 56, 18] as [number, number, number] },
-        { pos: [-26, 36, 110] as [number, number, number], size: [20, 72, 18] as [number, number, number] },
-        { pos: [14, 24, 112] as [number, number, number], size: [26, 48, 20] as [number, number, number] },
-        { pos: [52, 33, 114] as [number, number, number], size: [19, 66, 19] as [number, number, number] },
-        { pos: [88, 21, 110] as [number, number, number], size: [22, 42, 18] as [number, number, number] },
+        { pos: [6, 0, -54] as [number, number, number], w: 18, h: 7.2, d: 13, roof: "#8c4a2b" },
+        { pos: [34, 0, -56] as [number, number, number], w: 24, h: 8.4, d: 15, roof: "#5b2323" },
+        { pos: [58, 0, -44] as [number, number, number], w: 16, h: 6.4, d: 14, roof: "#9a5b32" },
+        { pos: [-12, 0, -54] as [number, number, number], w: 12, h: 6.0, d: 10, roof: "#9a5b32" },
+        { pos: [62, 0, -72] as [number, number, number], w: 22, h: 9.0, d: 16, roof: "#5b2323" },
+      ].map((hse, hi) => (
+        <group key={`polri-hse-${hi}`} position={hse.pos}>
+          <mesh position={[0, hse.h / 2, 0]}>
+            <boxGeometry args={[hse.w, hse.h, hse.d]} />
+            <meshStandardMaterial color={isDaylight ? "#e7e5e0" : "#475569"} roughness={0.78} />
+          </mesh>
+          <mesh position={[0, hse.h + 1.8, 0]} rotation={[0, Math.PI / 4, 0]}>
+            <coneGeometry args={[Math.max(hse.w, hse.d) * 0.72, 3.6, 4]} />
+            <meshStandardMaterial color={isDaylight ? hse.roof : "#2b1616"} roughness={0.82} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* 9E. ACROSS TOL DALAM KOTA (KUNINGAN BARAT / WIDYA CHANDRA LANDMARKS) */}
+      <group position={[-10, 0, 114]}>
+        <mesh position={[0, 20, 0]}>
+          <boxGeometry args={[34, 40, 18]} />
+          <meshStandardMaterial
+            map={eastRibbonTex || undefined}
+            color={isDaylight ? "#f1f5f9" : "#94a3b8"}
+            roughness={0.42}
+          />
+        </mesh>
+        <mesh position={[0, 41.2, 0]}>
+          <boxGeometry args={[35.5, 2.4, 19.2]} />
+          <meshStandardMaterial color={isDaylight ? "#e2e8f0" : "#475569"} roughness={0.5} />
+        </mesh>
+      </group>
+      {[
+        { pos: [-68, 52, 118] as [number, number, number], size: [24, 104, 22] as [number, number, number], tint: "#cbd5e1" },
+        { pos: [36, 44, 116] as [number, number, number], size: [26, 88, 22] as [number, number, number], tint: "#94a3b8" },
+        { pos: [82, 34, 116] as [number, number, number], size: [24, 68, 20] as [number, number, number], tint: "#cbd5e1" },
       ].map((b, bi) => (
         <mesh key={`dist-${bi}`} position={b.pos}>
           <boxGeometry args={b.size} />
           <meshStandardMaterial
             map={distantTowerTex || undefined}
-            color={isDaylight ? "#cbd5e1" : "#94a3b8"}
-            roughness={0.6}
+            color={isDaylight ? b.tint : "#64748b"}
+            metalness={0.52}
+            roughness={0.34}
           />
         </mesh>
       ))}
