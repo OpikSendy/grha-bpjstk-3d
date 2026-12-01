@@ -276,6 +276,41 @@ export function getRecessedCrownFrameGeometry(
   return g;
 }
 
+/**
+ * Monolithic curved-top grey ACP Pylon Sign slab (matching Gatot Subroto street frontage).
+ * Local origin at bottom-center (Y: 0..height), centered in X & Z.
+ */
+export function getCurvedPylonSlabGeometry(
+  width = 1.85,
+  height = 5.4,
+  depth = 0.54,
+): THREE.BufferGeometry {
+  const key = `curved_pylon_slab_v3|${width}|${height}|${depth}`;
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const hw = width / 2;
+  const s = new THREE.Shape();
+  s.moveTo(-hw, 0);
+  s.lineTo(hw, 0);
+  s.lineTo(hw, height - 0.55);
+  s.quadraticCurveTo(hw * 0.65, height + 0.08, -hw + 0.12, height - 0.14);
+  s.quadraticCurveTo(-hw, height - 0.2, -hw, height - 0.36);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.035,
+    bevelSize: 0.03,
+    bevelSegments: 2,
+    curveSegments: 16,
+  });
+  g.translate(0, 0, -depth / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
 export function getCachedTubeGeometry(
   key: string,
   points: Array<[number, number, number]>,

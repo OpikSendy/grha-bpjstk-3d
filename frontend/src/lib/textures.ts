@@ -464,6 +464,235 @@ export function getCrownLogoTexture(isDaylight = true): THREE.CanvasTexture | nu
   return tex;
 }
 
+/**
+ * Grooved horizontal terracotta masonry/cladding texture for the "Grha bpjamsostek" monument wall.
+ */
+export function getTerracottaGroovedTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "terracotta_grooved_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(512, 256);
+  if (g) {
+    g.fillStyle = "#b5693d";
+    g.fillRect(0, 0, 512, 256);
+
+    const slatH = 16;
+    for (let y = 0; y < 256; y += slatH) {
+      const variation = (((y / slatH) * 13) % 5) - 2;
+      const r = Math.min(255, Math.max(0, 181 + variation * 4));
+      const gr = Math.min(255, Math.max(0, 105 + variation * 3));
+      const b = Math.min(255, Math.max(0, 61 + variation * 2));
+      g.fillStyle = `rgb(${r}, ${gr}, ${b})`;
+      g.fillRect(0, y, 512, slatH - 3);
+
+      // Subtle top bevel highlight & dark recessed horizontal shadow groove
+      g.fillStyle = "rgba(255, 224, 194, 0.16)";
+      g.fillRect(0, y, 512, 2);
+      g.fillStyle = "rgba(67, 29, 12, 0.55)";
+      g.fillRect(0, y + slatH - 3, 512, 3);
+    }
+
+    // Subtle vertical staggered joint lines
+    g.strokeStyle = "rgba(67, 29, 12, 0.2)";
+    g.lineWidth = 2;
+    for (let row = 0; row < 16; row++) {
+      const offset = (row % 2) * 64;
+      for (let x = offset; x < 512; x += 128) {
+        g.beginPath();
+        g.moveTo(x, row * slatH);
+        g.lineTo(x, (row + 1) * slatH);
+        g.stroke();
+      }
+    }
+  }
+  return registerTex(key, c, 4, 1);
+}
+
+/**
+ * High-res transparent alpha-cutout typography texture stacked into physical 3D relief lettering.
+ */
+export function getReliefLetteringTexture(
+  text: string,
+  colorHex = "#ffffff",
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = `relief_lettering_v3|${text}|${colorHex}`;
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(1024, 192);
+  if (g) {
+    g.clearRect(0, 0, 1024, 192);
+    g.fillStyle = colorHex;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = '800 108px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText(text, 512, 98, 976);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Curved monolithic BPJS Ketenagakerjaan Pylon Sign graphic panel (white emblem header,
+ * vibrant emerald center, angled yellow-blue corporate swoosh at base).
+ */
+export function getMonolithPylonPanelTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "bpjs_monolith_pylon_panel_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(384, 1024);
+  if (g) {
+    // Vibrant BPJS green body
+    g.fillStyle = "#16a34a";
+    g.fillRect(0, 0, 384, 1024);
+
+    // Sweeping white upper header curve
+    g.fillStyle = "#f8fafc";
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(384, 0);
+    g.lineTo(384, 240);
+    g.quadraticCurveTo(192, 330, 0, 290);
+    g.closePath();
+    g.fill();
+
+    // BPJS circular emblem inside white upper curve
+    const ex = 192;
+    const ey = 148;
+    g.lineWidth = 18;
+    g.strokeStyle = "#16a34a";
+    g.beginPath();
+    g.arc(ex, ey, 68, 0, Math.PI * 2);
+    g.stroke();
+
+    g.lineWidth = 13;
+    g.strokeStyle = "#eab308";
+    g.beginPath();
+    g.arc(ex, ey, 44, -Math.PI * 0.28, Math.PI * 0.88);
+    g.stroke();
+
+    g.lineWidth = 10;
+    g.strokeStyle = "#0284c7";
+    g.beginPath();
+    g.arc(ex, ey, 26, 0, Math.PI * 2);
+    g.stroke();
+
+    // Bold white corporate text in emerald center
+    g.fillStyle = "#ffffff";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = '800 54px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("BPJS", 192, 415);
+    g.font = '700 33px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("Ketenagakerjaan", 192, 472);
+
+    g.fillStyle = "rgba(255,255,255,0.45)";
+    g.fillRect(58, 520, 268, 3);
+
+    g.fillStyle = "#ecfdf5";
+    g.font = '700 25px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("KANTOR PUSAT", 192, 576);
+    g.font = '600 22px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("Grha bpjamsostek", 192, 616);
+
+    // Sweeping lower blue & lime-yellow diagonal ribbons
+    g.fillStyle = "#0284c7";
+    g.beginPath();
+    g.moveTo(0, 775);
+    g.quadraticCurveTo(192, 710, 384, 650);
+    g.lineTo(384, 835);
+    g.quadraticCurveTo(192, 895, 0, 940);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = "#d9f99d";
+    g.beginPath();
+    g.moveTo(0, 915);
+    g.quadraticCurveTo(192, 865, 384, 800);
+    g.lineTo(384, 1024);
+    g.lineTo(0, 1024);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = "#eab308";
+    g.beginPath();
+    g.moveTo(0, 955);
+    g.quadraticCurveTo(192, 915, 384, 860);
+    g.lineTo(384, 1024);
+    g.lineTo(0, 1024);
+    g.closePath();
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Green HSE "Assembly Point" safety muster sign mounted on the rear perimeter wall (Jl. Komp. Polri).
+ */
+export function getAssemblyPointSignTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "assembly_point_sign_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(256, 256);
+  if (g) {
+    g.fillStyle = "#15803d";
+    g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = "#f8fafc";
+    g.lineWidth = 8;
+    g.strokeRect(10, 10, 236, 236);
+
+    // 4 inward corner arrows
+    g.fillStyle = "#f8fafc";
+    const corners: Array<[number, number, number, number]> = [
+      [34, 34, 1, 1],
+      [222, 34, -1, 1],
+      [34, 166, 1, -1],
+      [222, 166, -1, -1],
+    ];
+    for (const [cx, cy, dx, dy] of corners) {
+      g.beginPath();
+      g.moveTo(cx, cy);
+      g.lineTo(cx + dx * 28, cy + dy * 10);
+      g.lineTo(cx + dx * 10, cy + dy * 28);
+      g.closePath();
+      g.fill();
+    }
+
+    // Center stylized standing figures
+    for (const px of [98, 128, 158]) {
+      g.beginPath();
+      g.arc(px, 84, 10, 0, Math.PI * 2);
+      g.fill();
+      g.fillRect(px - 10, 98, 20, 44);
+    }
+
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = '800 32px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("Assembly", 128, 188);
+    g.fillText("Point", 128, 222);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
 export interface SignTextureOptions {
   width?: number;
   height?: number;
