@@ -869,6 +869,11 @@ export function GrhaGateAndSignageMesh({
             <boxGeometry args={[1.35, 0.08, 1.25]} />
             <meshStandardMaterial color="#18181b" metalness={0.55} roughness={0.42} />
           </mesh>
+          {/* Connector Bridge through Rear Wall Opening toward Raised Motor Parking */}
+          <mesh position={[0.75, 1.0, 1.55]} rotation={[-0.24, 0, 0]} castShadow>
+            <boxGeometry args={[1.35, 0.1, 2.2]} />
+            <meshStandardMaterial color="#27272a" metalness={0.5} roughness={0.45} />
+          </mesh>
           {/* Platform Support Legs */}
           {[
             [0.12, -0.52],

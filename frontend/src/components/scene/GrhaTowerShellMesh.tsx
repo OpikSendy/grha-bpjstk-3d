@@ -4,8 +4,10 @@ import React, { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   CHAMFER_SIZE,
+  DROP_OFF_Y,
   FLOOR7_Y,
   FLOOR_H,
+  GROUND_Y,
   PODIUM_TOP_Y,
   PODIUM_Y,
   TOTAL_FLOORS,
@@ -15,6 +17,7 @@ import {
   ViewFloorMode,
 } from "@/data/buildingConfig";
 import {
+  getBullnoseCanopyGeometry,
   getChamferedCornerShellGeometry,
   getChamferedOctagonGeometry,
   getChamferedRingGeometry,
@@ -86,6 +89,10 @@ export function GrhaTowerShellMesh({
   // Cached extruded architectural geometries (zero rebuild on state toggles)
   const foundationPlinthGeo = useMemo(
     () => getChamferedOctagonGeometry(TOWER_OUTER_W + 0.6, TOWER_OUTER_W + 0.6, CHAMFER_SIZE + 0.2, PODIUM_Y),
+    [],
+  );
+  const bullnoseCanopyGeo = useMemo(
+    () => getBullnoseCanopyGeometry(16.2, 6.2, 0.64),
     [],
   );
   const podiumCorniceGeo = useMemo(
@@ -357,19 +364,74 @@ export function GrhaTowerShellMesh({
         <meshStandardMaterial color={isDaylight ? "#b4bcc6" : "#475569"} roughness={0.78} />
       </mesh>
 
-      {/* Ground Lobby Calacatta Interior Floor & Reception Core on Elevated Podium */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, PODIUM_Y + 0.02, 0]} receiveShadow>
+      {/* Ground Lobby Calacatta Interior Floor on GROUND_Y (+2.40m) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y + 0.02, 0]} receiveShadow>
         <planeGeometry args={[TOWER_W - 0.6, TOWER_D - 0.6]} />
         <meshStandardMaterial map={groundMarbleTex || undefined} color="#f8fafc" roughness={0.18} />
       </mesh>
-      <mesh position={[0, PODIUM_Y + 2.2, 6.2]} receiveShadow>
+      <mesh position={[0, GROUND_Y + 2.2, 6.2]} receiveShadow>
         <boxGeometry args={[14.4, 4.4, 0.35]} />
         <meshStandardMaterial map={groundMarbleTex || undefined} color="#f1f5f9" roughness={0.22} />
       </mesh>
-      <mesh position={[0, PODIUM_Y + 0.55, 8.8]} castShadow>
+      <mesh position={[0, GROUND_Y + 0.55, 8.8]} castShadow>
         <boxGeometry args={[4.0, 1.05, 0.85]} />
         <meshStandardMaterial map={oakTex || undefined} color="#d6b484" roughness={0.48} />
       </mesh>
+
+      {/* Authentic Curved-Front Bullnose Drop-Off Canopy + V-Angled Twin Tubular Columns (image_9aa9e8.jpg) */}
+      <group position={[0, DROP_OFF_Y, outerHalf]}>
+        <mesh geometry={bullnoseCanopyGeo} position={[0, 4.28, 0]} castShadow receiveShadow>
+          <meshStandardMaterial
+            map={acpBoxTex || undefined}
+            color={acpTint}
+            metalness={0.48}
+            roughness={0.3}
+          />
+        </mesh>
+        {/* Warm Recessed Canopy Soffit */}
+        <mesh position={[0, 4.26, 2.9]}>
+          <boxGeometry args={[14.6, 0.05, 5.1]} />
+          <meshStandardMaterial
+            color="#f8fafc"
+            emissive="#fef3c7"
+            emissiveIntensity={isDaylight ? 0.25 : 0.88}
+          />
+        </mesh>
+        {/* 2 Pairs of Signature V-Angled Silver Steel Columns resting on Dark Granite Plinths */}
+        {[-6.1, 6.1].map((px, i) => (
+          <group key={`vcol-${i}`} position={[px, 0, 4.95]}>
+            <mesh position={[0, 0.32, 0]} castShadow>
+              <boxGeometry args={[0.96, 0.64, 0.84]} />
+              <meshStandardMaterial color={darkGranite} roughness={0.36} />
+            </mesh>
+            {/* Left-leaning strut of V */}
+            <mesh position={[-0.42, 2.42, 0]} rotation={[0, 0, 0.21]} castShadow>
+              <cylinderGeometry args={[0.15, 0.17, 4.15, 14]} />
+              <meshStandardMaterial color="#cbd5e1" metalness={0.68} roughness={0.24} />
+            </mesh>
+            {/* Right-leaning strut of V */}
+            <mesh position={[0.42, 2.42, 0]} rotation={[0, 0, -0.21]} castShadow>
+              <cylinderGeometry args={[0.15, 0.17, 4.15, 14]} />
+              <meshStandardMaterial color="#cbd5e1" metalness={0.68} roughness={0.24} />
+            </mesh>
+          </group>
+        ))}
+        {/* Dark Granite Base Planter Walls flanking Main Entrance Stairs #2 */}
+        {[-9.8, 9.8].map((bx, bi) => (
+          <mesh key={`entb-${bi}`} position={[bx, 0.36, 1.35]} castShadow receiveShadow>
+            <boxGeometry args={[9.4, 0.72, 2.5]} />
+            <meshStandardMaterial color={darkGranite} roughness={0.38} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Dark Louvered LG Service Doors along Rear (-Z) & West (-X) Base (image_9b2c4d.jpg) */}
+      {[-8.5, -2.5, 4.5].map((lx, li) => (
+        <mesh key={`lgdoor-n-${li}`} position={[lx, 1.05, -(outerHalf + 0.02)]}>
+          <boxGeometry args={[2.2, 2.0, 0.08]} />
+          <meshStandardMaterial color="#182026" metalness={0.45} roughness={0.48} />
+        </mesh>
+      ))}
 
       {/* Double-Height Dark-Granite & Recessed Tinted Glazing Podium Facades (South & North, Y: 1.80..10.20) */}
       {[1, -1].map((zSign, idx) => (

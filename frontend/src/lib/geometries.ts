@@ -376,6 +376,70 @@ export function getBpjsEmblemGeometries(): BpjsEmblemGeometrySet {
   return { leafGeo, swooshGeo, crescentGeo };
 }
 
+/**
+ * Thick curved-front (bullnose) architectural drop-off canopy fascia (matching Street View).
+ * Local origin at rear-bottom (Z: 0..depth, Y: 0..thickness), centered in X.
+ */
+export function getBullnoseCanopyGeometry(
+  width = 16.0,
+  depth = 6.2,
+  thickness = 0.62,
+): THREE.BufferGeometry {
+  const key = `bullnose_canopy_v3|${width}|${depth}|${thickness}`;
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const r = thickness / 2;
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.lineTo(depth - r, 0);
+  s.absarc(depth - r, r, r, -Math.PI / 2, Math.PI / 2, false);
+  s.lineTo(0, thickness);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: width,
+    bevelEnabled: false,
+    curveSegments: 16,
+  });
+  g.translate(0, 0, -width / 2);
+  g.rotateY(-Math.PI / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
+/**
+ * Shallow arched canopy roof (used for rear motorcycle parking shelter & east VIP carport).
+ * Centered in X & Z, arch springs from y=0 up to y=archRise.
+ */
+export function getArchedShelterRoofGeometry(
+  spanX: number,
+  lengthZ: number,
+  archRise = 0.55,
+  thickness = 0.1,
+): THREE.BufferGeometry {
+  const key = `arched_shelter_v3|${spanX}|${lengthZ}|${archRise}|${thickness}`;
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const hw = spanX / 2;
+  const s = new THREE.Shape();
+  s.moveTo(-hw, 0);
+  s.quadraticCurveTo(0, archRise, hw, 0);
+  s.lineTo(hw, thickness);
+  s.quadraticCurveTo(0, archRise + thickness, -hw, thickness);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: lengthZ,
+    bevelEnabled: false,
+    curveSegments: 18,
+  });
+  g.translate(0, 0, -lengthZ / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
 export function getCachedTubeGeometry(
   key: string,
   points: Array<[number, number, number]>,

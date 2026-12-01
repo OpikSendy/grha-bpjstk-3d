@@ -385,6 +385,33 @@ function buildParkedVehicles(): {
     });
   }
 
+  // 10 East Operational & VIP Direksi/Deputi Vehicles (X = +31.6, Z: -6.0..+15.6 + 2 under ACP bridge)
+  for (let v = 0; v < 8; v++) {
+    const vType: VehicleType = v % 2 === 0 ? 2 : 1; // Executive black SUVs & operational MPVs
+    const typeIdx = counts[vType]++;
+    all.push({
+      x: 31.6,
+      z: -5.85 + v * 2.7,
+      rotY: -Math.PI / 2,
+      vType,
+      typeIdx,
+      colorHex: v < 4 ? "#1e293b" : v === 5 ? "#14532d" : "#f1f5f9",
+    });
+  }
+  // 2 Operational Vehicles parked in covered East Bay beneath ACP Connecting Bridge (image_9aa9e8.jpg)
+  for (let e = 0; e < 2; e++) {
+    const vType: VehicleType = e === 0 ? 1 : 2;
+    const typeIdx = counts[vType]++;
+    all.push({
+      x: 19.6 + e * 2.45,
+      z: 14.5,
+      rotY: 0,
+      vType,
+      typeIdx,
+      colorHex: e === 0 ? "#14532d" : "#1e293b",
+    });
+  }
+
   return { all, counts };
 }
 
@@ -420,10 +447,10 @@ const MOTOR_SPECS: MotorSpec[] = (() => {
 })();
 const MOTOR_COUNT = MOTOR_SPECS.length; // 35
 
-// 42 Verified Non-Overlapping Organic Tropical Shade Trees (Angsana / Ketapang)
+// 42 Organic Tropical Shade Trees (cleared of relocated canal, left/rear stalls, VIP parking & Mess)
 const TREE_COORDS: Array<[number, number, number]> = [
   // Jl. Gatot Subroto sidewalk (12)
-  [-47.5, 57.3, 1.12],
+  [-51.5, 57.3, 1.12],
   [-38.5, 57.3, 0.98],
   [-24.5, 57.3, 1.08],
   [-19.5, 57.3, 0.96],
@@ -435,7 +462,7 @@ const TREE_COORDS: Array<[number, number, number]> = [
   [57.0, 57.3, 1.04],
   [-25.5, 51.5, 1.02],
   [24.5, 51.5, 1.08],
-  // Jl. Komp. Polri & Canal Banks (16 — aligned clear of 5 blue tarp stalls)
+  // West Perimeter & West Bank of Relocated Canal (X = -26.5 & X = -48.5) (16)
   [-26.5, 44.0, 1.14],
   [-26.5, 34.0, 1.02],
   [-26.5, 24.0, 1.12],
@@ -443,51 +470,56 @@ const TREE_COORDS: Array<[number, number, number]> = [
   [-26.5, 2.0, 1.16],
   [-26.5, -8.0, 1.02],
   [-26.5, -13.0, 1.08],
-  [-35.3, 44.0, 1.08],
-  [-35.3, 34.0, 1.02],
-  [-35.3, 24.0, 1.14],
-  [-35.3, 14.0, 1.06],
-  [-35.3, -1.0, 1.12],
-  [-35.3, -9.5, 1.04],
-  [-35.3, -27.5, 1.1],
-  [-46.8, 18.0, 1.16],
-  [-46.8, -6.0, 1.12],
-  // Rear Jl. Komp. Polri & Campus Perimeter Grove (14)
-  [-23.5, -35.6, 1.15],
-  [-11.0, -35.6, 1.1],
+  [-48.5, 44.0, 1.1],
+  [-48.5, 34.0, 1.04],
+  [-48.5, 22.0, 1.16],
+  [-48.5, 10.0, 1.08],
+  [-48.5, -2.0, 1.14],
+  [-48.5, -14.0, 1.06],
+  [-48.5, -26.0, 1.12],
+  [-48.5, -36.0, 1.14],
+  [-39.2, 46.0, 1.04],
+  // Rear Jl. Komp. Polri & Campus Perimeter Grove (14 — clear of VIP Parking & Mess)
+  [-24.5, -35.6, 1.14],
+  [-10.5, -35.6, 1.1],
   [2.5, -35.6, 1.14],
   [14.5, -35.6, 1.06],
-  [24.5, -35.6, 1.12],
+  [28.5, -35.6, 1.12],
   [-24.2, -16.8, 1.14],
   [-23.2, -10.5, 1.1],
   [-23.0, -3.0, 1.08],
-  [24.5, -24.0, 1.08],
-  [19.5, -24.5, 1.0],
-  [25.2, -14.5, 1.1],
-  [26.2, 22.0, 1.06],
-  [26.2, 34.0, 1.12],
-  [26.2, 44.0, 1.04],
+  [11.5, -25.0, 1.04],
+  [39.2, -24.0, 1.12],
+  [39.2, -10.0, 1.08],
+  [39.2, 8.0, 1.1],
+  [39.2, 24.0, 1.06],
+  [39.2, 42.0, 1.08],
 ];
 const TREE_COUNT = TREE_COORDS.length; // 42
 
-// 6 Sculpted Multi-Tier Cloud-Pruned Bonsais along Elevated Podium Retaining Planter (image_995752.jpg)
+// 6 Sculpted Multi-Tier Cloud-Pruned Bonsais (cleared of Front Stairs #1 at X: -6.5..-1.5)
 const BONSAI_SPECS: Array<[number, number, number]> = [
-  [-15.2, 27.08, 0.95],
-  [-9.0, 27.08, 1.05],
-  [-2.6, 27.08, 0.92],
-  [6.2, 27.08, 1.04],
-  [11.4, 27.08, 1.18],
+  [-16.2, 27.08, 0.96],
+  [-11.6, 27.08, 1.06],
+  [-7.8, 27.08, 0.94],
+  [4.8, 27.08, 1.04],
+  [11.0, 27.08, 1.18],
   [14.8, 27.08, 1.12],
 ];
 const BONSAI_COUNT = BONSAI_SPECS.length; // 6
 
-// 5 Canal-Side Blue Tarp Stalls (Gerobak Tenda Biru along Jl. Komp. Polri east edge, image_995b4d.jpg)
-const STALL_COORDS: Array<[number, number]> = [
-  [-36.5, -14.0],
-  [-36.5, -5.0],
-  [-36.5, 2.5],
-  [-36.5, 10.0],
-  [-36.5, 17.5],
+// 8 Blue Tarp Street Vendor Stalls:
+// 5 along LEFT edge of Jl. Komp. Polri (X = -38.4, backing onto canal at X: -46.8..-40.2)
+// 3 along Rear Jl. Komp. Polri turning loop (Z = -41.4)
+const STALL_COORDS: Array<[number, number, number]> = [
+  [-38.4, -16.0, 0],
+  [-38.4, -7.5, 0],
+  [-38.4, 1.5, 0],
+  [-38.4, 10.5, 0],
+  [-38.4, 19.5, 0],
+  [-29.0, -41.4, Math.PI / 2],
+  [-24.2, -41.4, Math.PI / 2],
+  [-19.4, -41.4, Math.PI / 2],
 ];
 const STALL_COUNT = STALL_COORDS.length; // 5
 
@@ -830,16 +862,20 @@ export function ExteriorInstancedAssets({
       parkedSuvCabinRef.current,
     ];
 
-    // 1. 46 Parked Cars (Sedan / MPV / SUV)
+    // 1. Parked Cars (Sedan / MPV / SUV)
     parkedData.all.forEach((car, globalIdx) => {
       const bMesh = parkedBodyByType[car.vType];
       const cMesh = parkedCabinByType[car.vType];
+      const yBase =
+        car.z > 12.0 && car.z < 18.0 && car.x > 18.0 && car.x < 23.0
+          ? PODIUM_Y + 0.02
+          : 0.02;
       writeVehicleInstanceAt(
         globalIdx,
         car.typeIdx,
         car.vType,
         car.x,
-        0.02,
+        yBase,
         car.z,
         car.rotY,
         bMesh,
@@ -865,13 +901,14 @@ export function ExteriorInstancedAssets({
     if (parkedTaillightRef.current) parkedTaillightRef.current.instanceMatrix.needsUpdate = true;
     if (parkedShadowRef.current) parkedShadowRef.current.instanceMatrix.needsUpdate = true;
 
-    // 2. 35 Rear Parked Motorcycles
+    // 2. 35 Rear Parked Motorcycles (on Raised Motor Deck Y = 0.72m)
     if (motorBodyRef.current && motorWheelRef.current && motorBarRef.current) {
+      const motorBaseY = 0.72;
       MOTOR_SPECS.forEach((bike, i) => {
         const sinY = Math.sin(bike.rotY);
         const cosY = Math.cos(bike.rotY);
 
-        _dummy.position.set(bike.x, 0.02, bike.z);
+        _dummy.position.set(bike.x, motorBaseY + 0.02, bike.z);
         _dummy.rotation.set(0, bike.rotY, 0.06); // Slight kickstand lean
         _dummy.scale.set(1, 1, 1);
         _dummy.updateMatrix();
@@ -882,7 +919,7 @@ export function ExteriorInstancedAssets({
         // Front & Rear tires
         for (let w = 0; w < 2; w++) {
           const lz = w === 0 ? 0.56 : -0.56;
-          _dummy.position.set(bike.x + lz * sinY, 0.24, bike.z + lz * cosY);
+          _dummy.position.set(bike.x + lz * sinY, motorBaseY + 0.24, bike.z + lz * cosY);
           _dummy.rotation.set(0, bike.rotY, 0);
           _dummy.scale.set(0.42, 0.78, 0.78);
           _dummy.updateMatrix();
@@ -891,7 +928,7 @@ export function ExteriorInstancedAssets({
 
         // Handlebar + windshield crosspiece
         const hz = 0.52;
-        _dummy.position.set(bike.x + hz * sinY, 0.96, bike.z + hz * cosY);
+        _dummy.position.set(bike.x + hz * sinY, motorBaseY + 0.96, bike.z + hz * cosY);
         _dummy.rotation.set(0, bike.rotY, 0);
         _dummy.scale.set(1, 1, 1);
         _dummy.updateMatrix();
@@ -1039,7 +1076,9 @@ export function ExteriorInstancedAssets({
       : ["#0f296e", "#12347a", "#0d225c", "#0a3652", "#0f296e"];
     const cartPalette = ["#16a34a", "#eab308", "#0284c7", "#d97706", "#15803d"];
     if (stallPoleRef.current && stallTarpRef.current && stallCartRef.current) {
-      STALL_COORDS.forEach(([sx, sz], i) => {
+      STALL_COORDS.forEach(([sx, sz, rotY], i) => {
+        const sinY = Math.sin(rotY);
+        const cosY = Math.cos(rotY);
         const poleOffsets: Array<[number, number]> = [
           [-1.05, -1.75],
           [1.05, -1.75],
@@ -1047,25 +1086,25 @@ export function ExteriorInstancedAssets({
           [1.05, 1.75],
         ];
         poleOffsets.forEach(([ox, oz], pIdx) => {
-          _dummy.position.set(sx + ox, 1.18, sz + oz);
-          _dummy.rotation.set(0, 0, 0);
+          const wx = sx + ox * cosY + oz * sinY;
+          const wz = sz - ox * sinY + oz * cosY;
+          _dummy.position.set(wx, 1.18, wz);
+          _dummy.rotation.set(0, rotY, 0);
           _dummy.scale.set(1, 1, 1);
           _dummy.updateMatrix();
           stallPoleRef.current!.setMatrixAt(i * 4 + pIdx, _dummy.matrix);
         });
 
-        // Sloped blue tarp roof tilted gently toward canal (+X)
         _dummy.position.set(sx, 2.38, sz);
-        _dummy.rotation.set(0, 0, -0.18);
+        _dummy.rotation.set(0, rotY, -0.18);
         _dummy.scale.set(1, 1, 1);
         _dummy.updateMatrix();
         stallTarpRef.current!.setMatrixAt(i, _dummy.matrix);
         colTemp.set(tarpPalette[i % tarpPalette.length]);
         stallTarpRef.current!.setColorAt(i, colTemp);
 
-        // Wooden street food cart inside tent
-        _dummy.position.set(sx + 0.12, 0.78, sz);
-        _dummy.rotation.set(0, 0, 0);
+        _dummy.position.set(sx + 0.12 * cosY, 0.78, sz - 0.12 * sinY);
+        _dummy.rotation.set(0, rotY, 0);
         _dummy.scale.set(1, 1, 1);
         _dummy.updateMatrix();
         stallCartRef.current!.setMatrixAt(i, _dummy.matrix);
