@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { DROP_OFF_Y, GROUND_Y, PODIUM_Y, TOWER_D, TOWER_W } from "@/data/buildingConfig";
+import { DROP_OFF_Y, GROUND_Y, TOWER_D, TOWER_W } from "@/data/buildingConfig";
 import {
   getArchedShelterRoofGeometry,
   getBeveledPadGeometry,
@@ -19,18 +19,18 @@ const localTexCache = new Map<string, THREE.CanvasTexture>();
 const localGeomCache = new Map<string, THREE.BufferGeometry>();
 
 function getDropOffLoopGeometry(): THREE.BufferGeometry {
-  const key = "drop_off_loop_podium_v3";
+  const key = "drop_off_loop_podium_v4";
   const hit = localGeomCache.get(key);
   if (hit) return hit;
 
   const s = new THREE.Shape();
-  s.moveTo(-18.8, -26.2);
-  s.lineTo(17.5, -26.2);
-  s.quadraticCurveTo(20.4, -26.2, 20.4, -24.1);
-  s.quadraticCurveTo(20.4, -22.0, 17.5, -22.0);
-  s.lineTo(-18.8, -22.0);
-  s.quadraticCurveTo(-21.6, -22.0, -21.6, -24.1);
-  s.quadraticCurveTo(-21.6, -26.2, -18.8, -26.2);
+  s.moveTo(-22.2, -26.2);
+  s.lineTo(19.5, -26.2);
+  s.quadraticCurveTo(22.4, -26.2, 22.4, -24.1);
+  s.quadraticCurveTo(22.4, -22.0, 19.5, -22.0);
+  s.lineTo(-22.2, -22.0);
+  s.quadraticCurveTo(-24.8, -22.0, -24.8, -24.1);
+  s.quadraticCurveTo(-24.8, -26.2, -22.2, -26.2);
   const g = new THREE.ExtrudeGeometry(s, {
     depth: 0.016,
     bevelEnabled: false,
@@ -212,26 +212,65 @@ function getRibbonGlassTexture(
   return tex;
 }
 
+function getNoParkingHatchTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "yellow_no_parking_hatch_v4";
+  const hit = localTexCache.get(key);
+  if (hit) return hit;
+
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext("2d");
+  if (g) {
+    g.fillStyle = "#3d444e";
+    g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = "#eab308";
+    g.lineWidth = 10;
+    g.strokeRect(8, 8, 240, 240);
+    g.lineWidth = 8;
+    for (let i = -256; i < 512; i += 36) {
+      g.beginPath();
+      g.moveTo(i, 0);
+      g.lineTo(i + 256, 256);
+      g.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  localTexCache.set(key, tex);
+  return tex;
+}
+
 const PARKING_ROWS_Z = [31.9, 36.1, 43.0, 47.2];
 const PARKING_COLS_X = Array.from({ length: 10 }, (_, i) => -21.0 + i * 2.55);
-const RAMP_LEN = 11.0;
-const RAMP_SLOPE_RAD = Math.atan2(PODIUM_Y - 0.04, RAMP_LEN);
+
+// 4-Ramp Length & Slope Constants
+const RAMP_FRONT_EAST_LEN = 10.5; // Ramp 1: Front Ascent to Drop-Off (Z: 38.0 -> 27.5)
+const RAMP_FRONT_WEST_LEN = 9.5;  // Ramp 2: Front-West Descent to Exit (Z: 27.5 -> 37.0)
+const RAMP_SIDE_WEST_LEN = 9.0;   // Ramp 3: Mid-West Descent to Smoking/EV/Motor (Z: 17.4 -> 8.4)
+const RAMP_SIDE_EAST_LEN = 9.5;   // Ramp 4: East Descent to Masjid & Car Parking (Z: 22.5 -> 13.0)
+
+const RAMP1_SLOPE = Math.atan2(DROP_OFF_Y - 0.04, RAMP_FRONT_EAST_LEN);
+const RAMP2_SLOPE = Math.atan2(DROP_OFF_Y - 0.04, RAMP_FRONT_WEST_LEN);
+const RAMP3_SLOPE = Math.atan2(DROP_OFF_Y - 0.04, RAMP_SIDE_WEST_LEN);
+const RAMP4_SLOPE = Math.atan2(DROP_OFF_Y - 0.04, RAMP_SIDE_EAST_LEN);
+
 const JPO_X = 33.0;
 const JPO_DECK_Y = 6.0;
-const MOTOR_DECK_Y = 0.72;
 
-// 10 Semi-Basement Retaining Wall Vents (clear of Front Stairs #1 at X: -6.5..-1.5)
-const RETAINING_VENT_XS = [-19.5, -16.0, -12.5, -9.0, 0.8, 3.6, 6.4, 9.2, 12.0, 14.8];
+// 10 Semi-Basement Retaining Wall Vents (cleanly split around Front Stairs #1 at X: -6.5..-1.5)
+const RETAINING_VENT_XS = [-20.2, -16.8, -13.4, -10.0, 0.8, 3.6, 6.4, 9.2, 12.0, 14.8];
 
-/**
- * Phase V3-2 Real-World Grha BPJS Ketenagakerjaan Exterior Siteplan:
- * - Front 2-Stage Stairs (#1 Parking->Drop-Off, #2 Drop-Off->Lobby) + Left Wheelchair Ramp
- * - East Operational & VIP Direksi/Deputi Parking Zone + Covered Carports (external Mosque removed)
- * - Rear-East Mess Supir/Satpam/OB + Semi-Outdoor Smoking Lounge near LG Access
- * - Re-ordered West Corridor (POV from Gatot Subroto):
- *   Campus/Pos Satpam (Right) -> Jl. Komp. Polri Conblock Street -> Vendor Tents (Left) -> River/Canal (Behind Tents)
- * - Raised Rear Motorcycle Parking Deck + Curved Dark-Roof Shelter + Trench Drain
- */
+// 12 Ornamental Potted Plants along West Inner Garden & Rear Building Wall (matching image_9c864a & 9c8664)
+const WALL_POT_COORDS: Array<[number, number]> = [
+  [-18.35, 5.2], [-18.35, 1.4], [-18.35, -2.4], [-18.35, -6.2],
+  [-18.35, -10.0], [-18.35, -13.8],
+  [-13.5, -18.2], [-9.2, -18.2], [-4.8, -18.2], [-0.4, -18.2],
+  [4.0, -18.2], [8.4, -18.2],
+];
+
 export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshProps) {
   const halfW = TOWER_W / 2; // 17
   const halfD = TOWER_D / 2; // 17
@@ -244,6 +283,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
   const roadTex = useMemo(() => getAsphaltTexture(32, 4), []);
   const localRoadTex = useMemo(() => getAsphaltTexture(4, 14), []);
   const oakTex = useMemo(() => getLightOakTexture(), []);
+  const noParkingTex = useMemo(() => getNoParkingHatchTexture(), []);
 
   const theTowerTex = useMemo(
     () =>
@@ -308,14 +348,84 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
 
   const vipParkingSignTex = useMemo(
     () =>
-      createSignTexture("PARKIR DINAS & DIREKSI", {
+      createSignTexture("PARKIR MOBIL & DINAS", {
         width: 512,
         height: 128,
         bg: "#0f172a",
         fg: "#f8fafc",
         border: "#eab308",
         fontSize: 34,
-        subText: "OPERASIONAL · VIP DEPUTI / DIREKSI",
+        subText: "OPERASIONAL · MASJID LG · HIACE",
+      }),
+    [],
+  );
+
+  const masjidLoadingSignTex = useMemo(
+    () =>
+      createSignTexture("AKSES MASJID (LG) & LOADING", {
+        width: 512,
+        height: 128,
+        bg: "#065f46",
+        fg: "#fef3c7",
+        border: "#34d399",
+        fontSize: 28,
+        subText: "BEBAS PARKIR · JALUR MASJID & BARANG",
+      }),
+    [],
+  );
+
+  const guestParkingSignTex = useMemo(
+    () =>
+      createSignTexture("PARKIR KHUSUS TAMU", {
+        width: 448,
+        height: 112,
+        bg: "#1e3a8a",
+        fg: "#ffffff",
+        border: "#93c5fd",
+        fontSize: 32,
+        subText: "PENGUNJUNG GRHA BPJSTK",
+      }),
+    [],
+  );
+
+  const evChargerSignTex = useMemo(
+    () =>
+      createSignTexture("EV CHARGING · SPKLU", {
+        width: 448,
+        height: 112,
+        bg: "#047857",
+        fg: "#ecfdf5",
+        border: "#34d399",
+        fontSize: 32,
+        subText: "KHUSUS MOBIL LISTRIK",
+      }),
+    [],
+  );
+
+  const smokingSignTex = useMemo(
+    () =>
+      createSignTexture("SMOKING AREA", {
+        width: 384,
+        height: 112,
+        bg: "#334155",
+        fg: "#f8fafc",
+        border: "#f59e0b",
+        fontSize: 34,
+        subText: "AREA MEROKOK SAMPING",
+      }),
+    [],
+  );
+
+  const motorParkSignTex = useMemo(
+    () =>
+      createSignTexture("PARKIR MOTOR GRHA BPJSTK", {
+        width: 512,
+        height: 128,
+        bg: "#1e3a8a",
+        fg: "#ffffff",
+        border: "#93c5fd",
+        fontSize: 30,
+        subText: "5 BARIS PENUH · KARYAWAN & TAMU",
       }),
     [],
   );
@@ -334,48 +444,27 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
     [],
   );
 
-  const smokingSignTex = useMemo(
-    () =>
-      createSignTexture("SMOKING AREA", {
-        width: 384,
-        height: 112,
-        bg: "#334155",
-        fg: "#f8fafc",
-        border: "#f59e0b",
-        fontSize: 34,
-        subText: "AREA MEROKOK · AKSES LG",
-      }),
-    [],
-  );
-
-  const motorParkSignTex = useMemo(
-    () =>
-      createSignTexture("PARKIR MOTOR GRHA BPJSTK", {
-        width: 512,
-        height: 128,
-        bg: "#1e3a8a",
-        fg: "#ffffff",
-        border: "#93c5fd",
-        fontSize: 30,
-        subText: "KHUSUS KARYAWAN & TAMU",
-      }),
-    [],
-  );
-
-  // Cached structural foundation, ramp & arched shelter geometries
+  // Cached structural geometries for all 4 Ramps & Compact Aligned Motor Canopy
   const dropOffLoopGeo = useMemo(() => getDropOffLoopGeometry(), []);
   const arrowGeo = useMemo(() => getDirectionalArrowGeometry(), []);
   const curbBevelGeo = useMemo(() => getBeveledPadGeometry(0.96, 0.16, 0.28, 0.03, 0.015), []);
-  const eastRampGeo = useMemo(() => getSlopedRampGeometry(5.4, RAMP_LEN, PODIUM_Y), []);
-  const westRampGeo = useMemo(() => getSlopedRampGeometry(2.8, RAMP_LEN, PODIUM_Y), []);
-  const rampParapetGeo = useMemo(
-    () => getSlopedParapetGeometry(0.28, RAMP_LEN, PODIUM_Y, 0.52),
-    [],
-  );
-  const motorShelterGeo = useMemo(() => getArchedShelterRoofGeometry(7.2, 22.0, 0.62, 0.12), []);
-  const vipCarportGeo = useMemo(() => getArchedShelterRoofGeometry(6.8, 20.5, 0.48, 0.1), []);
 
-  // Instanced meshes
+  const ramp1Geo = useMemo(() => getSlopedRampGeometry(5.4, RAMP_FRONT_EAST_LEN, DROP_OFF_Y), []);
+  const ramp1ParapetGeo = useMemo(() => getSlopedParapetGeometry(0.28, RAMP_FRONT_EAST_LEN, DROP_OFF_Y, 0.52), []);
+
+  const ramp2Geo = useMemo(() => getSlopedRampGeometry(3.2, RAMP_FRONT_WEST_LEN, DROP_OFF_Y), []);
+  const ramp2ParapetGeo = useMemo(() => getSlopedParapetGeometry(0.26, RAMP_FRONT_WEST_LEN, DROP_OFF_Y, 0.48), []);
+
+  const ramp3Geo = useMemo(() => getSlopedRampGeometry(3.8, RAMP_SIDE_WEST_LEN, DROP_OFF_Y), []);
+  const ramp3ParapetGeo = useMemo(() => getSlopedParapetGeometry(0.26, RAMP_SIDE_WEST_LEN, DROP_OFF_Y, 0.48), []);
+
+  const ramp4Geo = useMemo(() => getSlopedRampGeometry(5.4, RAMP_SIDE_EAST_LEN, DROP_OFF_Y), []);
+  const ramp4ParapetGeo = useMemo(() => getSlopedParapetGeometry(0.28, RAMP_SIDE_EAST_LEN, DROP_OFF_Y, 0.52), []);
+
+  // 1 Compact Curved Side Motor Canopy (X: -27.5..-24.1, Z: -12.6..-20.6 -> DEAD-STRAIGHT aligned with Smoking Area!)
+  const sideMotorCanopyGeo = useMemo(() => getArchedShelterRoofGeometry(3.5, 8.2, 0.46, 0.1), []);
+
+  // Instanced refs
   const stallLineRef = useRef<THREE.InstancedMesh>(null);
   const wheelStopRef = useRef<THREE.InstancedMesh>(null);
   const curbBlockRef = useRef<THREE.InstancedMesh>(null);
@@ -390,10 +479,12 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
   const coneBandRef = useRef<THREE.InstancedMesh>(null);
   const ventFrameRef = useRef<THREE.InstancedMesh>(null);
   const ventLouverRef = useRef<THREE.InstancedMesh>(null);
+  const wallPotRef = useRef<THREE.InstancedMesh>(null);
+  const wallBushRef = useRef<THREE.InstancedMesh>(null);
 
-  const stallLineCount = 78; // 44 front + 4 backbones + 4 aisle + 8 rear + 5 motor + 3 retaining + 10 East VIP bays
+  const stallLineCount = 78; // 44 front + 4 backbones + 4 aisle + 3 retaining + 6 eastLeft + 9 eastRight + 4 hiAce + 4 westGuest
   const wheelStopCount = 40;
-  const curbBlockCount = 92;
+  const curbBlockCount = 112; // 22 drvW + 10 drvE + 34 curvedWestGarden + 28 polriW + 18 polriRear
   const bollardCount = 30;
   const roadDashCount = 156;
   const buswayCurbCount = 96;
@@ -408,7 +499,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
     const dark = new THREE.Color("#1e293b");
     const amber = new THREE.Color("#eab308");
 
-    // 1. White parking stall lines (front 40 + rear 6 + motor zone + retaining + East VIP/Dinas 10)
+    // 1. White parking stall lines (78 total)
     if (stallLineRef.current) {
       let idx = 0;
       for (const rz of PARKING_ROWS_Z) {
@@ -436,36 +527,6 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         dummy.updateMatrix();
         stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
       }
-      for (let b = 0; b <= 6; b++) {
-        dummy.position.set(-16.0 + b * 2.55, 0.032, -31.0);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(0.11, 0.008, 4.4);
-        dummy.updateMatrix();
-        stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
-      }
-      dummy.position.set(-8.35, 0.032, -33.15);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(15.4, 0.008, 0.11);
-      dummy.updateMatrix();
-      stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
-
-      // Raised Rear Motorcycle Parking Deck stripes (Y = MOTOR_DECK_Y + 0.015)
-      const motorBorders: Array<[number, number, number, number]> = [
-        [-4.0, -26.5, 20.0, 0.11],
-        [-4.0, -21.8, 20.0, 0.11],
-        [-4.0, -24.15, 20.0, 0.09],
-        [-14.0, -24.15, 0.11, 4.7],
-        [6.0, -24.15, 0.11, 4.7],
-      ];
-      for (const [mx, mz, sx, sz] of motorBorders) {
-        dummy.position.set(mx, MOTOR_DECK_Y + 0.015, mz);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(sx, 0.008, sz);
-        dummy.updateMatrix();
-        stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
-      }
-
-      // Retaining wall front bay dividers
       for (const wx of [7.5, 11.8, 15.8]) {
         dummy.position.set(wx, 0.032, 28.65);
         dummy.rotation.set(0, 0, 0);
@@ -474,11 +535,38 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
       }
 
-      // East Operational & VIP Direksi/Deputi Parking Stall Lines (10 lines along X = +31.8, Z = -7..+17)
-      for (let v = 0; v < 10; v++) {
-        dummy.position.set(31.8, 0.032, -7.2 + v * 2.7);
+      // East Left Side: 1 car (Z=+10.5) + Empty Masjid/Loading Space (Z=+7.5) + 4 cars (Z=+4.2..-4.2) -> 6 dividers
+      for (const lz of [11.9, 9.1, 5.6, 2.8, 0.0, -5.6]) {
+        dummy.position.set(29.55, 0.032, lz);
         dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(4.8, 0.008, 0.11);
+        dummy.scale.set(4.4, 0.008, 0.11);
+        dummy.updateMatrix();
+        stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
+      }
+
+      // East Right Side: 8 parked cars (Z = +12.5..-6.05) -> 9 dividers
+      for (let r = 0; r <= 8; r++) {
+        dummy.position.set(39.05, 0.032, 13.825 - r * 2.65);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(4.5, 0.008, 0.11);
+        dummy.updateMatrix();
+        stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
+      }
+
+      // East Rear HiAce Bays (3 wide vans at Z = -12.5) -> 4 dividers
+      for (let h = 0; h <= 3; h++) {
+        dummy.position.set(28.6 + h * 3.2, 0.032, -12.5);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(0.11, 0.008, 5.4);
+        dummy.updateMatrix();
+        stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
+      }
+
+      // West Guest Parking Bays (3 bays at Z = +5.2, +2.6, 0.0) -> 4 dividers
+      for (let g = 0; g <= 3; g++) {
+        dummy.position.set(-25.8, 0.032, 6.5 - g * 2.6);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(3.5, 0.008, 0.11);
         dummy.updateMatrix();
         stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
       }
@@ -501,7 +589,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       wheelStopRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 3. Alternating black-white & yellow-black curb blocks (92 blocks total)
+    // 3. Curbs: Front Driveway + Organic Curved West Inner Garden Curb (34) + Jl. Komp. Polri (46) = 112
     if (curbBlockRef.current) {
       let idx = 0;
       for (let i = 0; i < 22; i++) {
@@ -522,17 +610,32 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         curbBlockRef.current.setColorAt(idx, i % 2 === 1 ? white : dark);
         idx++;
       }
-      // East operational lane curb border (14 blocks, keeping new west side gate opening clear)
-      for (let i = 0; i < 14; i++) {
-        dummy.position.set(24.4, 0.09, 28.5 + i * 1.0);
-        dummy.rotation.set(0, Math.PI / 2, 0);
-        dummy.scale.set(1, 1, 1);
+
+      // Organic Curved Black-and-White Garden Curb hugging West Tower Footing & NW Corner (34 blocks)
+      const gardenCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-19.65, 0.09, 8.2),
+        new THREE.Vector3(-19.55, 0.09, 2.0),
+        new THREE.Vector3(-19.45, 0.09, -5.0),
+        new THREE.Vector3(-19.35, 0.09, -12.5),
+        new THREE.Vector3(-18.6, 0.09, -17.4),
+        new THREE.Vector3(-15.0, 0.09, -18.7),
+        new THREE.Vector3(-9.5, 0.09, -18.85),
+      ]);
+      const pA = new THREE.Vector3();
+      const tan = new THREE.Vector3();
+      for (let i = 0; i < 34; i++) {
+        const u = i / 33;
+        gardenCurve.getPointAt(u, pA);
+        gardenCurve.getTangentAt(u, tan);
+        dummy.position.copy(pA);
+        dummy.rotation.set(0, Math.atan2(tan.x, tan.z) + Math.PI / 2, 0);
+        dummy.scale.set(0.96, 1.05, 1.0);
         dummy.updateMatrix();
         curbBlockRef.current.setMatrixAt(idx, dummy.matrix);
         curbBlockRef.current.setColorAt(idx, i % 2 === 0 ? white : dark);
         idx++;
       }
-      // Jl. Komp. Polri west edge curb (X = -36.4, separating road from left-side vendor stalls)
+
       for (let i = 0; i < 28; i++) {
         dummy.position.set(-36.4, 0.09, -34.0 + i * 3.0);
         dummy.rotation.set(0, Math.PI / 2, 0);
@@ -542,7 +645,6 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         curbBlockRef.current.setColorAt(idx, i % 2 === 0 ? amber : dark);
         idx++;
       }
-      // Jl. Komp. Polri rear conblock connector yellow-black curb (Z = -34.5)
       for (let i = 0; i < 18; i++) {
         dummy.position.set(-26.0 + i * 3.0, 0.09, -34.5);
         dummy.rotation.set(0, 0, 0);
@@ -556,7 +658,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       if (curbBlockRef.current.instanceColor) curbBlockRef.current.instanceColor.needsUpdate = true;
     }
 
-    // 4. Sidewalk & Elevated Podium Drop-Off safety bollards (30 total)
+    // 4. Sidewalk & Elevated Drop-Off safety bollards
     if (bollardRef.current) {
       let idx = 0;
       const sidewalkXs = [
@@ -581,7 +683,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       bollardRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 5. Dashed lane markings on Jl. Gatot Subroto, Tol Dalam Kota, and Jl. Komp. Polri (centered at X=-32.2)
+    // 5. Dashed lane markings
     if (roadDashRef.current) {
       let idx = 0;
       const xStart = -108;
@@ -606,7 +708,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       roadDashRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 6. Dedicated TransJakarta busway separator curb (Z = 66.1)
+    // 6. TransJakarta busway separator curb
     if (buswayCurbRef.current) {
       for (let i = 0; i < buswayCurbCount; i++) {
         dummy.position.set(-114 + i * 2.4, 0.09, 66.1);
@@ -677,15 +779,15 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
     if (coneBodyRef.current && coneBandRef.current) {
       const coneCoords: Array<[number, number, number]> = [
         [-6.8, DROP_OFF_Y, 22.4],
-        [-3.4, DROP_OFF_Y, 22.4],
-        [3.4, DROP_OFF_Y, 22.4],
         [6.8, DROP_OFF_Y, 22.4],
         [8.2, 0, 28.4],
-        [9.4, 0, 28.4],
         [15.4, 0, 28.4],
         [9.8, 0, 48.2],
-        [9.8, 0, 49.4],
-        [19.5, 0, 28.0],
+        [-11.8, 0, -21.0],
+        [-2.2, 0, -21.0],
+        [6.5, 0, -21.0],
+        [29.5, 0, 8.6],
+        [29.5, 0, 6.4],
       ];
       coneCoords.forEach(([cx, baseY, cz], i) => {
         dummy.position.set(cx, baseY + 0.34, cz);
@@ -702,7 +804,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       coneBandRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 10. Semi-Basement Retaining Wall Ventilation Openings (10, split around Front Stairs #1)
+    // 10. Semi-Basement Retaining Wall Vents (10)
     if (ventFrameRef.current && ventLouverRef.current) {
       RETAINING_VENT_XS.forEach((vx, i) => {
         dummy.position.set(vx, 0.72, 27.54);
@@ -718,6 +820,24 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       ventFrameRef.current.instanceMatrix.needsUpdate = true;
       ventLouverRef.current.instanceMatrix.needsUpdate = true;
     }
+
+    // 11. 12 Ornamental Potted Plants along West Inner Garden & Rear Building Wall
+    if (wallPotRef.current && wallBushRef.current) {
+      WALL_POT_COORDS.forEach(([px, pz], i) => {
+        dummy.position.set(px, 0.24, pz);
+        dummy.rotation.set(0, i * 0.6, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        wallPotRef.current!.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(px, 0.64, pz);
+        dummy.scale.set(1.0 + (i % 3) * 0.14, 1.15, 1.0);
+        dummy.updateMatrix();
+        wallBushRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      wallPotRef.current.instanceMatrix.needsUpdate = true;
+      wallBushRef.current.instanceMatrix.needsUpdate = true;
+    }
   }, [buswayCurbCount]);
 
   const groundTint = isDaylight ? "#475569" : "#18212f";
@@ -728,36 +848,31 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
   const retainingWallColor = isDaylight ? "#d5dbe2" : "#64748b";
   const perimeterWallColor = isDaylight ? "#e2e6ea" : "#64748b";
   const acpBridgeColor = isDaylight ? "#c4cbd4" : "#64748b";
+  const grassGreen = isDaylight ? "#3d7a3e" : "#1b3a1f";
 
   return (
     <group>
       {/* ==================== 1. URBAN BASE TERRAIN (CARVED AROUND TOWER LG BASEMENT PIT & CANAL) ==================== */}
-      {/* South of Tower Basement (X: -40.2..+150, Z: +17.5..+145) */}
       <mesh position={[54.9, -0.13, 81.25]} receiveShadow>
         <boxGeometry args={[190.2, 0.06, 127.5]} />
         <meshStandardMaterial color={groundTint} roughness={0.94} />
       </mesh>
-      {/* North of Tower Basement (X: -40.2..+150, Z: -95..-17.5) */}
       <mesh position={[54.9, -0.13, -56.25]} receiveShadow>
         <boxGeometry args={[190.2, 0.06, 77.5]} />
         <meshStandardMaterial color={groundTint} roughness={0.94} />
       </mesh>
-      {/* West Strip between Canal & Tower Basement (X: -40.2..-17.5, Z: -17.5..+17.5) */}
       <mesh position={[-28.85, -0.13, 0]} receiveShadow>
         <boxGeometry args={[22.7, 0.06, 35.0]} />
         <meshStandardMaterial color={groundTint} roughness={0.94} />
       </mesh>
-      {/* East of Tower Basement (X: +17.5..+150, Z: -17.5..+17.5) */}
       <mesh position={[83.75, -0.13, 0]} receiveShadow>
         <boxGeometry args={[132.5, 0.06, 35.0]} />
         <meshStandardMaterial color={groundTint} roughness={0.94} />
       </mesh>
-      {/* West of Canal (X: -150..-46.8 -> w=103.2, center=-98.4) */}
       <mesh position={[-98.4, -0.13, 25]} receiveShadow>
         <boxGeometry args={[103.2, 0.06, 240]} />
         <meshStandardMaterial color={groundTint} roughness={0.94} />
       </mesh>
-      {/* North & South of Canal Slot (X: -46.8..-40.2 -> center=-43.5) */}
       <mesh position={[-43.5, -0.13, -78]} receiveShadow>
         <boxGeometry args={[6.6, 0.06, 40]} />
         <meshStandardMaterial color={groundTint} roughness={0.94} />
@@ -767,88 +882,289 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <meshStandardMaterial color={groundTint} roughness={0.94} />
       </mesh>
 
-      {/* ==================== 2. LOWER CAMPUS PAVING PLAZA, EAST OPERATIONAL YARD & REAR DECK ==================== */}
-      {/* Front Lower Parking Plaza (X: -28..+37, Z: +27.5..+56.0) */}
-      <mesh position={[4.5, -0.01, (27.5 + 56.0) / 2]} receiveShadow>
-        <boxGeometry args={[65.0, 0.06, 56.0 - 27.5]} />
+      {/* ==================== 2. LOWER CAMPUS PAVING, WEST CORRIDOR (TAMU/EV/SMOKING/1 CANOPY), OPEN 5-ROW MOTOR & EAST CAR LOT ==================== */}
+      {/* Front Lower Parking Plaza (X: -28..+41.5, Z: +27.5..+56.0) */}
+      <mesh position={[6.75, -0.01, (27.5 + 56.0) / 2]} receiveShadow>
+        <boxGeometry args={[69.5, 0.06, 56.0 - 27.5]} />
         <meshStandardMaterial map={pavingTex || undefined} color={pavingColor} roughness={0.84} />
       </mesh>
-      {/* West Lower Service Strip inside Perimeter Wall (X: -28.0..-22.5, Z: -20.0..+27.5) */}
-      <mesh position={[-25.25, -0.01, 3.75]} receiveShadow>
-        <boxGeometry args={[5.5, 0.06, 47.5]} />
-        <meshStandardMaterial map={pavingTex || undefined} color={pavingColor} roughness={0.86} />
+      {/* West Internal Conblock Corridor (X: -27.8..-17.5, Z: -20.5..+27.5, flat Y=0) */}
+      <mesh position={[-22.65, -0.01, 3.5]} receiveShadow>
+        <boxGeometry args={[10.3, 0.06, 48.0]} />
+        <meshStandardMaterial map={pavingTex || undefined} color={pavingColor} roughness={0.84} />
       </mesh>
-      {/* Rear Lower Paving Yard (X: -28.0..+37.0, Z: -34.0..-20.0) */}
-      <mesh position={[4.5, -0.01, -27.0]} receiveShadow>
-        <boxGeometry args={[65.0, 0.06, 14.0]} />
+      {/* Rear Open-Air Full Motorcycle Yard Paving (X: -27.8..+41.5, Z: -34.0..-17.5, flat Y=0, NO BIG CANOPY!) */}
+      <mesh position={[6.85, -0.01, -25.75]} receiveShadow>
+        <boxGeometry args={[69.3, 0.06, 16.5]} />
         <meshStandardMaterial map={rearPavingTex || undefined} color={pavingColor} roughness={0.85} />
       </mesh>
-      {/* East Operational & VIP Direksi/Deputi Parking Yard (X: +23.2..+37.0, Z: -20.0..+27.5) */}
-      <mesh position={[30.1, -0.01, 3.75]} receiveShadow>
-        <boxGeometry args={[13.8, 0.06, 47.5]} />
-        <meshStandardMaterial map={pavingTex || undefined} color={pavingColor} roughness={0.85} />
+      {/* Rear Asphalt Motorcycle Drive Lane transitioning into Open 5-Row Yard (Z: -21.2..-17.8) */}
+      <mesh position={[-4.2, 0.016, -19.5]} receiveShadow>
+        <boxGeometry args={[37.0, 0.024, 3.4]} />
+        <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.84} />
+      </mesh>
+      {/* Long Black Steel Linear Trench Drain Grate separating Drive Lane from 5 Open Motor Rows (Z = -21.35) */}
+      <mesh position={[-4.2, 0.022, -21.35]}>
+        <boxGeometry args={[36.5, 0.016, 0.42]} />
+        <meshStandardMaterial color="#1f2937" metalness={0.55} roughness={0.52} />
       </mesh>
 
-      {/* Raised Rear Motorcycle Parking Deck (Y = +0.72m, X: -15.5..+7.5, Z: -27.6..-20.2, image_9b2c4d.jpg) */}
-      <group position={[-4.0, 0, -23.9]}>
-        <mesh position={[0, MOTOR_DECK_Y / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[23.0, MOTOR_DECK_Y, 7.4]} />
-          <meshStandardMaterial map={rearPavingTex || undefined} color={pavingColor} roughness={0.84} />
+      {/* Rear Wall Hand-Wash Basin & 4-Globe Corner Lamp Post */}
+      <group position={[-13.8, 0, -17.7]}>
+        <mesh position={[0, 0.36, 0]}>
+          <cylinderGeometry args={[0.09, 0.12, 0.72, 10]} />
+          <meshStandardMaterial color="#475569" roughness={0.62} />
         </mesh>
-        {/* Linear Steel Trench Drain Grate running along Motor Parking Edge (image_9b2c4d.jpg) */}
-        <mesh position={[0, MOTOR_DECK_Y + 0.012, -3.52]}>
-          <boxGeometry args={[22.8, 0.02, 0.36]} />
-          <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.5} />
+        <mesh position={[0, 0.76, 0]}>
+          <cylinderGeometry args={[0.24, 0.14, 0.14, 14]} />
+          <meshStandardMaterial color="#64748b" roughness={0.45} />
         </mesh>
-        {/* Curved Dark-Brown/Charcoal Arched Motorcycle Shelter Canopy */}
-        <mesh geometry={motorShelterGeo} position={[0, MOTOR_DECK_Y + 2.45, 0]} rotation={[0, Math.PI / 2, 0]} castShadow>
-          <meshStandardMaterial color="#2c2420" roughness={0.62} metalness={0.28} />
+      </group>
+      <group position={[11.2, 0, -19.2]}>
+        <mesh position={[0, 2.2, 0]}>
+          <cylinderGeometry args={[0.05, 0.08, 4.4, 10]} />
+          <meshStandardMaterial color="#18181b" metalness={0.6} roughness={0.35} />
         </mesh>
-        {/* Shelter Tubular Steel Posts */}
-        {[-9.8, -3.2, 3.2, 9.8].map((px, pi) =>
-          [-3.1, 3.1].map((pz, zi) => (
-            <mesh key={`mpost-${pi}-${zi}`} position={[px, MOTOR_DECK_Y + 1.24, pz]} castShadow>
-              <cylinderGeometry args={[0.07, 0.08, 2.48, 8]} />
+        {[
+          [-0.32, 4.35, 0], [0.32, 4.35, 0], [0, 4.35, -0.32], [0, 4.35, 0.32],
+        ].map(([gx, gy, gz], gi) => (
+          <mesh key={`rlg-${gi}`} position={[gx, gy, gz]}>
+            <sphereGeometry args={[0.14, 10, 8]} />
+            <meshStandardMaterial
+              color="#fffbeb"
+              emissive="#fef08a"
+              emissiveIntensity={isDaylight ? 0.2 : 1.45}
+            />
+          </mesh>
+        ))}
+      </group>
+      {motorParkSignTex && (
+        <group position={[-7.6, 0, -21.5]}>
+          <mesh position={[0, 0.62, 0]}>
+            <cylinderGeometry args={[0.035, 0.035, 1.24, 8]} />
+            <meshStandardMaterial color="#64748b" metalness={0.6} roughness={0.32} />
+          </mesh>
+          <mesh position={[0, 1.28, 0]}>
+            <boxGeometry args={[1.65, 0.44, 0.04]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 1.28, -0.024]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[1.6, 0.4]} />
+            <meshBasicMaterial map={motorParkSignTex} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
+        </group>
+      )}
+
+      {/* ==================== 2B. WEST INNER GARDEN + TAMU -> EV CHARGER -> SMOKING AREA -> 1 KANOPI MOTOR (SELURUSAN!) ==================== */}
+      <mesh position={[-18.5, 0.07, -4.75]} receiveShadow>
+        <boxGeometry args={[2.0, 0.14, 25.5]} />
+        <meshStandardMaterial color={grassGreen} roughness={0.92} />
+      </mesh>
+      <mesh position={[-25.8, 0.07, 13.0]} receiveShadow>
+        <boxGeometry args={[3.5, 0.14, 8.4]} />
+        <meshStandardMaterial color={grassGreen} roughness={0.92} />
+      </mesh>
+      {[3.8, -8.5].map((lz, li) => (
+        <group key={`wgl-${li}`} position={[-18.7, 0.14, lz]}>
+          <mesh position={[0, 0.62, 0]}>
+            <cylinderGeometry args={[0.04, 0.055, 1.24, 10]} />
+            <meshStandardMaterial color="#18181b" metalness={0.55} roughness={0.38} />
+          </mesh>
+          <mesh position={[0, 1.32, 0]}>
+            <sphereGeometry args={[0.17, 12, 10]} />
+            <meshStandardMaterial
+              color="#fffbeb"
+              emissive="#fef08a"
+              emissiveIntensity={isDaylight ? 0.2 : 1.35}
+            />
+          </mesh>
+        </group>
+      ))}
+
+      {/* 1. Parkiran Khusus Tamu Sign (West Wall, Z = +5.8, Bays at Z = +5.2, +2.6, 0.0) */}
+      <group position={[-27.55, 0, 5.8]}>
+        <mesh position={[0, 1.15, 0]}>
+          <cylinderGeometry args={[0.04, 0.04, 2.3, 8]} />
+          <meshStandardMaterial color="#64748b" metalness={0.6} roughness={0.3} />
+        </mesh>
+        {guestParkingSignTex && (
+          <mesh position={[0.05, 1.98, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[1.9, 0.48]} />
+            <meshBasicMaterial map={guestParkingSignTex} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
+        )}
+      </group>
+
+      {/* 2. EV Charger / SPKLU Station (West Wall, Z = -1.4..-6.6, right next to Smoking Area) */}
+      <group position={[-25.8, 0, -4.1]}>
+        {[1.3, -1.3].map((dz, di) => (
+          <mesh key={`evpad-${di}`} position={[0, 0.025, dz]} receiveShadow>
+            <boxGeometry args={[3.5, 0.012, 2.3]} />
+            <meshStandardMaterial color="#059669" roughness={0.78} />
+          </mesh>
+        ))}
+        <group position={[-1.5, 0, 0]}>
+          <mesh position={[0, 0.92, 0]} castShadow>
+            <boxGeometry args={[0.48, 1.84, 0.96]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.32} />
+          </mesh>
+          <mesh position={[0.25, 1.24, 0]}>
+            <boxGeometry args={[0.03, 0.42, 0.56]} />
+            <meshStandardMaterial color="#0284c7" emissive="#38bdf8" emissiveIntensity={0.85} />
+          </mesh>
+          <mesh position={[0.25, 1.66, 0]}>
+            <boxGeometry args={[0.03, 0.14, 0.86]} />
+            <meshStandardMaterial color="#10b981" emissive="#34d399" emissiveIntensity={1.25} />
+          </mesh>
+          {evChargerSignTex && (
+            <mesh position={[0.05, 2.24, 0]} rotation={[0, Math.PI / 2, 0]}>
+              <planeGeometry args={[1.85, 0.46]} />
+              <meshBasicMaterial map={evChargerSignTex} polygonOffset polygonOffsetFactor={-2} />
+            </mesh>
+          )}
+        </group>
+      </group>
+
+      {/* 3. Ruang Merokok Samping (West Wall: X = -27.5..-24.1, Z = -7.2..-12.6 — DEAD-STRAIGHT aligned with Motor Canopy!) */}
+      <group position={[-25.8, 0, -9.9]}>
+        <mesh position={[0, 0.08, 0]} receiveShadow>
+          <boxGeometry args={[3.4, 0.16, 5.4]} />
+          <meshStandardMaterial color="#94a3b8" roughness={0.72} />
+        </mesh>
+        <mesh position={[0, 2.68, 0]} castShadow>
+          <boxGeometry args={[3.5, 0.12, 5.4]} />
+          <meshStandardMaterial color="#2c2420" metalness={0.38} roughness={0.5} />
+        </mesh>
+        {[
+          [-1.55, -2.5], [1.55, -2.5], [-1.55, 2.5], [1.55, 2.5],
+        ].map(([px, pz], pi) => (
+          <mesh key={`smcol-${pi}`} position={[px, 1.38, pz]}>
+            <boxGeometry args={[0.11, 2.56, 0.11]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.38} />
+          </mesh>
+        ))}
+        {[-1.3, 1.3].map((bz, bi) => (
+          <group key={`smbench-${bi}`} position={[-0.95, 0.16, bz]} rotation={[0, Math.PI / 2, 0]}>
+            <mesh position={[0, 0.44, 0]} castShadow>
+              <boxGeometry args={[1.9, 0.07, 0.46]} />
+              <meshStandardMaterial map={oakTex || undefined} color="#b58352" roughness={0.62} />
+            </mesh>
+            <mesh position={[0, 0.78, -0.2]}>
+              <boxGeometry args={[1.9, 0.34, 0.06]} />
+              <meshStandardMaterial map={oakTex || undefined} color="#b58352" roughness={0.62} />
+            </mesh>
+            {[-0.78, 0.78].map((lx, li) => (
+              <mesh key={`sbl-${li}`} position={[lx, 0.22, 0]}>
+                <boxGeometry args={[0.07, 0.44, 0.42]} />
+                <meshStandardMaterial color="#1e293b" roughness={0.48} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+        {[-2.0, 2.0].map((az, ai) => (
+          <mesh key={`ash-${ai}`} position={[1.15, 0.56, az]}>
+            <cylinderGeometry args={[0.13, 0.15, 0.8, 12]} />
+            <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.3} />
+          </mesh>
+        ))}
+        {smokingSignTex && (
+          <mesh position={[1.76, 2.56, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[1.55, 0.44]} />
+            <meshBasicMaterial map={smokingSignTex} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
+        )}
+      </group>
+
+      {/* 4. 1 Compact Curved Motor Canopy — 100% SELURUSAN dengan Ruang Merokok (X = -25.8, Z = -12.6..-20.6) */}
+      <group position={[-25.8, 0, -16.6]}>
+        <mesh geometry={sideMotorCanopyGeo} position={[0, 2.55, 0]} castShadow>
+          <meshStandardMaterial color="#2c2420" roughness={0.6} metalness={0.28} />
+        </mesh>
+        {[-3.8, 0, 3.8].map((pz, pi) =>
+          [-1.55, 1.55].map((px, xi) => (
+            <mesh key={`smpost-${pi}-${xi}`} position={[px, 1.3, pz]} castShadow>
+              <cylinderGeometry args={[0.065, 0.075, 2.6, 8]} />
               <meshStandardMaterial color="#27272a" metalness={0.55} roughness={0.38} />
             </mesh>
           )),
         )}
-        {/* "PARKIR MOTOR GRHA BPJSTK" Signboard */}
-        {motorParkSignTex && (
-          <group position={[-10.6, MOTOR_DECK_Y + 1.15, -3.35]}>
-            <mesh position={[0, -0.58, 0]}>
-              <cylinderGeometry args={[0.035, 0.035, 1.16, 8]} />
-              <meshStandardMaterial color="#64748b" metalness={0.6} roughness={0.32} />
-            </mesh>
-            <mesh position={[0, 0.15, 0]}>
-              <boxGeometry args={[1.65, 0.44, 0.04]} />
-              <meshStandardMaterial color="#0f172a" roughness={0.4} />
-            </mesh>
-            <mesh position={[0, 0.15, -0.024]} rotation={[0, Math.PI, 0]}>
-              <planeGeometry args={[1.6, 0.4]} />
-              <meshBasicMaterial map={motorParkSignTex} polygonOffset polygonOffsetFactor={-2} />
-            </mesh>
-          </group>
+        <mesh position={[1.62, 2.52, -3.95]}>
+          <sphereGeometry args={[0.16, 12, 10]} />
+          <meshStandardMaterial
+            color="#fffbeb"
+            emissive="#fef08a"
+            emissiveIntensity={isDaylight ? 0.25 : 1.45}
+          />
+        </mesh>
+      </group>
+
+      {/* ==================== 2C. EAST CAR PARKING CORRIDOR (1 / EMPTY MASJID-LOADING / 4 LEFT + 8 RIGHT + 3 HIACE REAR) ==================== */}
+      <mesh position={[34.4, -0.01, 4.0]} receiveShadow>
+        <boxGeometry args={[14.2, 0.06, 47.0]} />
+        <meshStandardMaterial map={pavingTex || undefined} color={pavingColor} roughness={0.85} />
+      </mesh>
+      <mesh position={[34.2, 0.016, -0.5]} receiveShadow>
+        <boxGeometry args={[5.4, 0.024, 29.0]} />
+        <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
+      </mesh>
+      <mesh position={[23.5, 0.016, 39.8]} receiveShadow>
+        <boxGeometry args={[15.0, 0.024, 7.6]} />
+        <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
+      </mesh>
+
+      {/* EMPTY SPACE (NO PARKING) + 1 DOORWAY ACCESS TO MASJID LG & LOADING BARANG (Left of East Car Lane: Z = +7.5) */}
+      <group position={[27.32, 0, 7.5]}>
+        {noParkingTex && (
+          <mesh rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[2.2, 0.032, 0]}>
+            <planeGeometry args={[2.8, 3.8]} />
+            <meshStandardMaterial map={noParkingTex} roughness={0.78} polygonOffset polygonOffsetFactor={-1} />
+          </mesh>
+        )}
+        <mesh position={[0.55, 2.56, 0]} castShadow>
+          <boxGeometry args={[1.2, 0.16, 2.8]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.5} roughness={0.34} />
+        </mesh>
+        <mesh position={[0.04, 1.18, 0]} castShadow>
+          <boxGeometry args={[0.14, 2.36, 2.25]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.36} />
+        </mesh>
+        {[-0.48, 0.48].map((dz, di) => (
+          <mesh key={`mld-${di}`} position={[0.12, 1.35, dz]}>
+            <boxGeometry args={[0.04, 1.45, 0.72]} />
+            <meshStandardMaterial
+              color="#bae6fd"
+              emissive="#fef3c7"
+              emissiveIntensity={isDaylight ? 0.15 : 0.65}
+              transparent
+              opacity={0.72}
+            />
+          </mesh>
+        ))}
+        {masjidLoadingSignTex && (
+          <mesh position={[1.18, 2.58, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[2.55, 0.56]} />
+            <meshBasicMaterial map={masjidLoadingSignTex} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
         )}
       </group>
-      {/* Gentle Concrete Motor Ramp connecting Lower Rear Driveway (-28..-16) onto Raised Motor Deck */}
-      <mesh position={[-17.2, MOTOR_DECK_Y * 0.48, -23.9]} rotation={[0, 0, 0.21]} receiveShadow>
-        <boxGeometry args={[3.6, 0.14, 6.8]} />
-        <meshStandardMaterial color={concreteColor} roughness={0.85} />
-      </mesh>
+
+      {/* East Car Parking & Masjid Descent Entrance Signpost */}
+      <group position={[26.8, 0, 27.9]}>
+        <mesh position={[0, 1.25, 0]}>
+          <cylinderGeometry args={[0.045, 0.045, 2.5, 10]} />
+          <meshStandardMaterial color="#64748b" metalness={0.6} roughness={0.3} />
+        </mesh>
+        {vipParkingSignTex && (
+          <mesh position={[0, 2.15, 0.05]}>
+            <planeGeometry args={[2.1, 0.54]} />
+            <meshBasicMaterial map={vipParkingSignTex} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
+        )}
+      </group>
 
       {/* Main Entry/Exit Gate Driveway Corridor */}
       <mesh position={[9.8, 0.016, 41.75]} receiveShadow>
         <boxGeometry args={[11.6, 0.024, 28.5]} />
-        <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
-      </mesh>
-      <mesh position={[19.0, 0.016, 41.25]} receiveShadow>
-        <boxGeometry args={[6.8, 0.024, 5.5]} />
-        <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
-      </mesh>
-      {/* Direct Right-Side Operational/VIP Parking Entry Lane from Front Plaza (X: +22.5..+35.5, Z: 27..44) */}
-      <mesh position={[28.5, 0.016, 26.0]} receiveShadow>
-        <boxGeometry args={[7.4, 0.024, 34.0]} />
         <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
       </mesh>
       <mesh position={[10.8, 0.012, 57.5]} receiveShadow>
@@ -856,51 +1172,51 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
       </mesh>
 
-      {/* ==================== 3. ELEVATED DROP-OFF PODIUM (+1.80m), STAIRS #1 & #2, WHEELCHAIR RAMP & RAMPS ==================== */}
-      {/* Front Drop-Off Podium Forecourt Mass (X: -22.5..+23.2, Z: +17.4..+27.5) */}
-      <mesh position={[0.35, DROP_OFF_Y / 2, (plinthZ + 27.5) / 2]} castShadow receiveShadow>
-        <boxGeometry args={[45.7, DROP_OFF_Y, 27.5 - plinthZ]} />
+      {/* ==================== 3. ELEVATED DROP-OFF PODIUM (+1.80m), STAIRS #1 & #2, WHEELCHAIR RAMP & ALL 4 RAMPS ==================== */}
+      <mesh position={[-1.5, DROP_OFF_Y / 2, (plinthZ + 27.5) / 2]} castShadow receiveShadow>
+        <boxGeometry args={[49.4, DROP_OFF_Y, 27.5 - plinthZ]} />
         <meshStandardMaterial color={retainingWallColor} roughness={0.78} />
       </mesh>
-      <mesh position={[-(22.5 + plinthX) / 2, DROP_OFF_Y / 2, (plinthZ - 20.0) / 2]} castShadow receiveShadow>
-        <boxGeometry args={[22.5 - plinthX, DROP_OFF_Y, 20.0 + plinthZ]} />
-        <meshStandardMaterial color={retainingWallColor} roughness={0.8} />
+      <mesh position={[28.7, DROP_OFF_Y / 2, 25.0]} castShadow receiveShadow>
+        <boxGeometry args={[11.0, DROP_OFF_Y, 5.0]} />
+        <meshStandardMaterial color={retainingWallColor} roughness={0.78} />
       </mesh>
-      <mesh position={[(23.2 - plinthX) / 2, DROP_OFF_Y / 2, -(20.0 + plinthZ) / 2]} castShadow receiveShadow>
-        <boxGeometry args={[23.2 + plinthX, DROP_OFF_Y, 20.0 - plinthZ]} />
-        <meshStandardMaterial color={retainingWallColor} roughness={0.8} />
+      <mesh position={[28.3, DROP_OFF_Y + 0.28, 27.36]} castShadow>
+        <boxGeometry args={[11.8, 0.56, 0.28]} />
+        <meshStandardMaterial color={retainingWallColor} roughness={0.72} />
       </mesh>
-      <mesh position={[(23.2 + plinthX) / 2, DROP_OFF_Y / 2, (12.0 + plinthZ) / 2]} castShadow receiveShadow>
-        <boxGeometry args={[23.2 - plinthX, DROP_OFF_Y, plinthZ - 12.0]} />
+      <mesh position={[20.3, DROP_OFF_Y / 2, (12.0 + plinthZ) / 2]} castShadow receiveShadow>
+        <boxGeometry args={[5.8, DROP_OFF_Y, plinthZ - 12.0]} />
         <meshStandardMaterial color={retainingWallColor} roughness={0.8} />
       </mesh>
 
-      {/* Ground Lobby Threshold Apron (Y = GROUND_Y = +2.40m, Z: +17.4..+20.0, X: -15.5..+15.5) */}
       <mesh position={[0, DROP_OFF_Y + (GROUND_Y - DROP_OFF_Y) / 2, 18.7]} castShadow receiveShadow>
         <boxGeometry args={[31.0, GROUND_Y - DROP_OFF_Y, 2.6]} />
         <meshStandardMaterial color={isDaylight ? "#dce2e8" : "#64748b"} roughness={0.38} />
       </mesh>
 
-      {/* Drop-Off Curved Asphalt Driveway Loop on Elevated Podium */}
       <mesh geometry={dropOffLoopGeo} position={[0, DROP_OFF_Y + 0.013, 0]} receiveShadow>
         <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
       </mesh>
+      <mesh position={[27.2, DROP_OFF_Y + 0.015, 24.8]} receiveShadow>
+        <boxGeometry args={[11.8, 0.02, 4.4]} />
+        <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
+      </mesh>
 
-      {/* Front Retaining Wall Top Coping & Planter Bed — SPLIT AROUND FRONT STAIRS #1 (X: -6.5..-1.5) */}
-      {/* West Retaining Planter Segment (X: -22.5 .. -6.5) */}
-      <mesh position={[-14.5, DROP_OFF_Y + 0.06, 27.35]} castShadow receiveShadow>
-        <boxGeometry args={[16.0, 0.14, 0.56]} />
+      {/* Front Retaining Wall Top Coping & Planter Bed — SPLIT AROUND STAIRS #1 & RAMP 2 */}
+      <mesh position={[-14.55, DROP_OFF_Y + 0.06, 27.35]} castShadow receiveShadow>
+        <boxGeometry args={[16.1, 0.14, 0.56]} />
         <meshStandardMaterial color={isDaylight ? "#e2e8f0" : "#94a3b8"} roughness={0.68} />
       </mesh>
-      <mesh position={[-14.5, DROP_OFF_Y + 0.16, 27.08]} receiveShadow>
-        <boxGeometry args={[15.7, 0.2, 0.72]} />
+      <mesh position={[-14.55, DROP_OFF_Y + 0.16, 27.08]} receiveShadow>
+        <boxGeometry args={[15.8, 0.2, 0.72]} />
         <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#64748b"} roughness={0.76} />
       </mesh>
-      <mesh position={[-14.5, DROP_OFF_Y + 0.29, 27.08]}>
-        <boxGeometry args={[15.3, 0.14, 0.52]} />
+      <mesh position={[-14.55, DROP_OFF_Y + 0.29, 27.08]}>
+        <boxGeometry args={[15.4, 0.14, 0.52]} />
         <meshStandardMaterial color={isDaylight ? "#2d5e32" : "#17321a"} roughness={0.9} />
       </mesh>
-      {/* East Retaining Planter Segment (X: -1.5 .. +16.65) */}
+
       <mesh position={[7.575, DROP_OFF_Y + 0.06, 27.35]} castShadow receiveShadow>
         <boxGeometry args={[18.15, 0.14, 0.56]} />
         <meshStandardMaterial color={isDaylight ? "#e2e8f0" : "#94a3b8"} roughness={0.68} />
@@ -918,7 +1234,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <meshStandardMaterial color="#eab308" roughness={0.62} />
       </mesh>
 
-      {/* FRONT PEDESTRIAN STAIRS #1: Lower Parking (0.00m) -> Drop-Off Deck (+1.80m), X: -6.5..-1.5, Z: 27.5..29.8 */}
+      {/* FRONT PEDESTRIAN STAIRS #1: Lower Parking (0.00m) -> Drop-Off Deck (+1.80m) */}
       <group position={[-4.0, 0, 27.5]}>
         {[0, 1, 2, 3, 4, 5, 6, 7].map((step) => {
           const h = ((step + 1) / 8) * DROP_OFF_Y;
@@ -930,7 +1246,6 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
             </mesh>
           );
         })}
-        {/* Stainless/Black Side Handrails */}
         {[-2.36, 0, 2.36].map((rx, ri) => (
           <group key={`st1r-${ri}`} position={[rx, 0, 0]}>
             <mesh position={[0, DROP_OFF_Y * 0.5 + 0.88, 1.15]} rotation={[0.66, 0, 0]}>
@@ -949,10 +1264,10 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         ))}
       </group>
 
-      {/* FRONT PEDESTRIAN STAIRS #2: Drop-Off (+1.80m) -> Main Ground Lobby (+2.40m), X: -4.8..+4.8, Z: 20.0..21.6 */}
+      {/* FRONT PEDESTRIAN STAIRS #2: Drop-Off (+1.80m) -> Main Ground Lobby (+2.40m) */}
       <group position={[0, DROP_OFF_Y, 20.0]}>
         {[0, 1, 2, 3].map((step) => {
-          const stepH = (GROUND_Y - DROP_OFF_Y) / 4; // 0.15m per riser
+          const stepH = (GROUND_Y - DROP_OFF_Y) / 4;
           const depth = 1.6 - step * 0.38;
           return (
             <mesh
@@ -966,7 +1281,6 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
             </mesh>
           );
         })}
-        {/* Stainless Lobby Stair Handrails */}
         {[-4.72, 4.72].map((rx, ri) => (
           <mesh key={`st2r-${ri}`} position={[rx, 0.88, 0.8]} rotation={[0.35, 0, 0]}>
             <boxGeometry args={[0.05, 0.05, 1.85]} />
@@ -975,19 +1289,16 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         ))}
       </group>
 
-      {/* LEFT WHEELCHAIR ACCESSIBILITY RAMP (-X side from Front POV, X: -15.5..-5.5, Z: 20.0..21.9) */}
+      {/* LEFT WHEELCHAIR ACCESSIBILITY RAMP (-X side from Front POV) */}
       <group position={[-10.5, DROP_OFF_Y, 20.95]}>
-        {/* Gently Sloped Concrete Ramp Deck rising +0.60m across 10.0m */}
         <mesh position={[0, 0.3, 0]} rotation={[0, 0, 0.06]} castShadow receiveShadow>
           <boxGeometry args={[10.0, 0.16, 1.85]} />
           <meshStandardMaterial color={isDaylight ? "#d6dce3" : "#64748b"} roughness={0.62} />
         </mesh>
-        {/* Solid Concrete Ramp Support Apron */}
         <mesh position={[0, 0.15, 0]}>
           <boxGeometry args={[9.9, 0.3, 1.75]} />
           <meshStandardMaterial color={retainingWallColor} roughness={0.78} />
         </mesh>
-        {/* Tiered Horizontal Metal Safety Railings matching image_9aa9e8.jpg */}
         {[0.92, -0.92].map((rz, ri) => (
           <group key={`wcr-${ri}`} position={[0, 0, rz]}>
             {[0.58, 0.92].map((ry, yi) => (
@@ -1009,21 +1320,81 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         ))}
       </group>
 
-      {/* East Concrete Ascending Vehicle Ramp */}
+      {/* RAMP 1: Tanjakan Kecil Menuju Area Drop (Front-East Ascent, X: +16.8..+22.2, Z: 38.0 -> 27.5) */}
       <group position={[19.5, 0, 27.5]}>
-        <mesh geometry={eastRampGeo} castShadow receiveShadow>
+        <mesh geometry={ramp1Geo} castShadow receiveShadow>
           <meshStandardMaterial color={concreteColor} roughness={0.84} />
         </mesh>
-        <mesh geometry={rampParapetGeo} position={[-2.84, 0, 0]} castShadow receiveShadow>
+        <mesh geometry={ramp1ParapetGeo} position={[-2.84, 0, 0]} castShadow receiveShadow>
           <meshStandardMaterial color={retainingWallColor} roughness={0.72} />
         </mesh>
-        <mesh geometry={rampParapetGeo} position={[2.84, 0, 0]} castShadow receiveShadow>
+        <mesh geometry={ramp1ParapetGeo} position={[2.84, 0, 0]} castShadow receiveShadow>
           <meshStandardMaterial color={retainingWallColor} roughness={0.72} />
         </mesh>
         <mesh
           geometry={arrowGeo}
-          position={[0, DROP_OFF_Y * 0.5 + 0.04, RAMP_LEN * 0.5]}
-          rotation={[RAMP_SLOPE_RAD, Math.PI / 2, 0]}
+          position={[0, DROP_OFF_Y * 0.5 + 0.04, RAMP_FRONT_EAST_LEN * 0.5]}
+          rotation={[RAMP1_SLOPE, Math.PI / 2, 0]}
+        >
+          <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+        </mesh>
+      </group>
+
+      {/* RAMP 2: Turunan Arah Keluar BPJSTK (Front-West Descent, X: -26.0..-22.8, Z: 27.5 -> 37.0) */}
+      <group position={[-24.4, 0, 27.5]}>
+        <mesh geometry={ramp2Geo} castShadow receiveShadow>
+          <meshStandardMaterial color={concreteColor} roughness={0.84} />
+        </mesh>
+        <mesh geometry={ramp2ParapetGeo} position={[-1.73, 0, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={retainingWallColor} roughness={0.72} />
+        </mesh>
+        <mesh geometry={ramp2ParapetGeo} position={[1.73, 0, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={retainingWallColor} roughness={0.72} />
+        </mesh>
+        <mesh
+          geometry={arrowGeo}
+          position={[0, DROP_OFF_Y * 0.5 + 0.04, RAMP_FRONT_WEST_LEN * 0.5]}
+          rotation={[RAMP2_SLOPE, -Math.PI / 2, 0]}
+        >
+          <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+        </mesh>
+      </group>
+
+      {/* RAMP 3: Turunan Menuju Area Rokok Samping, EV Charger & Parkir Motor (Mid-West Descent, X: -23.7..-19.9, Z: 17.4 -> 8.4) */}
+      <group position={[-21.8, 0, 17.4]} rotation={[0, Math.PI, 0]}>
+        <mesh geometry={ramp3Geo} castShadow receiveShadow>
+          <meshStandardMaterial color={concreteColor} roughness={0.84} />
+        </mesh>
+        <mesh geometry={ramp3ParapetGeo} position={[-2.03, 0, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={retainingWallColor} roughness={0.72} />
+        </mesh>
+        <mesh geometry={ramp3ParapetGeo} position={[2.03, 0, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={retainingWallColor} roughness={0.72} />
+        </mesh>
+        <mesh
+          geometry={arrowGeo}
+          position={[0, DROP_OFF_Y * 0.5 + 0.04, RAMP_SIDE_WEST_LEN * 0.5]}
+          rotation={[RAMP3_SLOPE, -Math.PI / 2, 0]}
+        >
+          <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+        </mesh>
+      </group>
+
+      {/* RAMP 4: Turunan Menuju Masjid & Parkiran Mobil Sisi Kanan (East Descent, X: +28.4..+33.8, Z: 22.5 -> 13.0) */}
+      <group position={[31.1, 0, 22.5]} rotation={[0, Math.PI, 0]}>
+        <mesh geometry={ramp4Geo} castShadow receiveShadow>
+          <meshStandardMaterial color={concreteColor} roughness={0.84} />
+        </mesh>
+        <mesh geometry={ramp4ParapetGeo} position={[-2.84, 0, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={retainingWallColor} roughness={0.72} />
+        </mesh>
+        <mesh geometry={ramp4ParapetGeo} position={[2.84, 0, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={retainingWallColor} roughness={0.72} />
+        </mesh>
+        <mesh
+          geometry={arrowGeo}
+          position={[0, DROP_OFF_Y * 0.5 + 0.04, RAMP_SIDE_EAST_LEN * 0.5]}
+          rotation={[RAMP4_SLOPE, -Math.PI / 2, 0]}
         >
           <meshStandardMaterial color="#f8fafc" roughness={0.6} />
         </mesh>
@@ -1055,93 +1426,47 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         </mesh>
       </group>
 
-      {/* West Concrete Descent Ramp */}
-      <group position={[-24.0, 0, 27.5]}>
-        <mesh geometry={westRampGeo} castShadow receiveShadow>
-          <meshStandardMaterial color={concreteColor} roughness={0.84} />
-        </mesh>
-        <mesh geometry={rampParapetGeo} position={[-1.52, 0, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color={retainingWallColor} roughness={0.72} />
-        </mesh>
-        <mesh geometry={rampParapetGeo} position={[1.52, 0, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color={retainingWallColor} roughness={0.72} />
-        </mesh>
-      </group>
-
-      {/* Directional Painted Arrows on Lower Driveway, East VIP Lane & Drop-Off */}
+      {/* Directional Painted Arrows on Lower Driveway, Drop-Off Loop & East Car Corridor */}
       {[
         { pos: [7.0, 0.034, 46.0] as [number, number, number], rotY: Math.PI / 2 },
         { pos: [12.6, 0.034, 46.0] as [number, number, number], rotY: -Math.PI / 2 },
-        { pos: [14.6, 0.034, 41.2] as [number, number, number], rotY: 0 },
-        { pos: [26.8, 0.034, 34.0] as [number, number, number], rotY: Math.PI / 2 },
+        { pos: [26.8, DROP_OFF_Y + 0.034, 24.8] as [number, number, number], rotY: 0 },
+        { pos: [34.2, 0.034, 4.0] as [number, number, number], rotY: Math.PI / 2 },
         { pos: [3.0, DROP_OFF_Y + 0.034, 24.1] as [number, number, number], rotY: Math.PI },
-        { pos: [-8.5, DROP_OFF_Y + 0.034, 24.1] as [number, number, number], rotY: Math.PI },
+        { pos: [-10.5, DROP_OFF_Y + 0.034, 24.1] as [number, number, number], rotY: Math.PI },
       ].map((ar, ai) => (
         <mesh key={`arr-${ai}`} geometry={arrowGeo} position={ar.pos} rotation={[0, ar.rotY, 0]}>
           <meshStandardMaterial color="#f8fafc" roughness={0.6} />
         </mesh>
       ))}
 
-      {/* ==================== 4. EAST OPERATIONAL / VIP DIREKSI PARKING, MESS & SMOKING AREA (REPLACING EXTERNAL MOSQUE) ==================== */}
-      {/* Covered Executive / Operational Carport along East Wall (X: +28.5..+35.5, Z: -7.5..+14.5) */}
-      <group position={[31.8, 0, 3.5]}>
-        <mesh geometry={vipCarportGeo} position={[0, 2.88, 0]} castShadow>
-          <meshStandardMaterial color={isDaylight ? "#dce2e8" : "#475569"} metalness={0.42} roughness={0.38} />
-        </mesh>
-        {[-9.2, -3.1, 3.1, 9.2].map((pz, pi) => (
-          <mesh key={`vipcol-${pi}`} position={[3.1, 1.45, pz]} castShadow>
-            <boxGeometry args={[0.18, 2.9, 0.18]} />
-            <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.35} />
-          </mesh>
-        ))}
-        {/* VIP / Operational Parking Signpost at Entry */}
-        <group position={[-4.5, 0, 17.5]}>
-          <mesh position={[0, 1.25, 0]}>
-            <cylinderGeometry args={[0.045, 0.045, 2.5, 10]} />
-            <meshStandardMaterial color="#64748b" metalness={0.6} roughness={0.3} />
-          </mesh>
-          {vipParkingSignTex && (
-            <mesh position={[0, 2.15, 0.05]}>
-              <planeGeometry args={[2.1, 0.54]} />
-              <meshBasicMaterial map={vipParkingSignTex} polygonOffset polygonOffsetFactor={-2} />
-            </mesh>
-          )}
-        </group>
-      </group>
-
-      {/* Mess Supir, Satpam & OB Building (Back-Right Corner: X: +19.5..+34.5, Z: -32.8..-21.2) */}
-      <group position={[27.0, 0, -27.0]}>
-        {/* Raised Porch Plinth */}
+      {/* ==================== 4. MESS SUPIR, SATPAM & OB (REAR-EAST BEHIND 3 HIACE BAYS) ==================== */}
+      <group position={[31.8, 0, -26.5]}>
         <mesh position={[0, 0.16, 0]} receiveShadow>
-          <boxGeometry args={[14.8, 0.32, 11.4]} />
+          <boxGeometry args={[15.4, 0.32, 11.4]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.78} />
         </mesh>
-        {/* Main 2-Story Staff Quarters Mass */}
         <mesh position={[0, 3.25, -0.4]} castShadow receiveShadow>
-          <boxGeometry args={[13.6, 6.0, 9.6]} />
+          <boxGeometry args={[14.2, 6.0, 9.6]} />
           <meshStandardMaterial color={isDaylight ? "#e7e5e0" : "#64748b"} roughness={0.74} />
         </mesh>
-        {/* Subtle Green Corporate Trim Band */}
         <mesh position={[0, 3.1, -0.4]}>
-          <boxGeometry args={[13.7, 0.24, 9.7]} />
+          <boxGeometry args={[14.3, 0.24, 9.7]} />
           <meshStandardMaterial color="#15803d" roughness={0.5} />
         </mesh>
-        {/* Terracotta Pitched Gable Roof */}
         <mesh position={[0, 6.95, -0.4]} rotation={[0, Math.PI / 4, 0]} castShadow>
-          <coneGeometry args={[9.4, 1.9, 4]} />
+          <coneGeometry args={[9.7, 1.9, 4]} />
           <meshStandardMaterial color={isDaylight ? "#8c4a2b" : "#4a2515"} roughness={0.78} />
         </mesh>
-        {/* Ground Veranda Awning facing South (+Z toward Operational Parking) */}
         <mesh position={[0, 2.68, 4.95]} rotation={[0.18, 0, 0]} castShadow>
-          <boxGeometry args={[12.8, 0.12, 1.65]} />
+          <boxGeometry args={[13.2, 0.12, 1.65]} />
           <meshStandardMaterial color="#475569" roughness={0.62} />
         </mesh>
-        {/* Mess Entrance Door & Windows */}
-        <mesh position={[-4.2, 1.35, 4.42]}>
+        <mesh position={[-4.5, 1.35, 4.42]}>
           <boxGeometry args={[1.15, 2.2, 0.08]} />
           <meshStandardMaterial map={oakTex || undefined} color="#9a6b3e" roughness={0.55} />
         </mesh>
-        {[-1.5, 1.5, 4.5].map((wx, wi) =>
+        {[-1.6, 1.6, 4.6].map((wx, wi) =>
           [1.65, 4.55].map((wy, yi) => (
             <mesh key={`messw-${wi}-${yi}`} position={[wx, wy, 4.42]}>
               <boxGeometry args={[1.65, 1.15, 0.06]} />
@@ -1163,73 +1488,15 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         )}
       </group>
 
-      {/* Semi-Outdoor Smoking Lounge Area near LG Rear-East Access (X: +12.0..+18.5, Z: -20.2..-14.8) */}
-      <group position={[15.2, 0, -17.8]}>
-        {/* Raised Deck Pad */}
-        <mesh position={[0, 0.08, 0]} receiveShadow>
-          <boxGeometry args={[6.2, 0.16, 4.6]} />
-          <meshStandardMaterial color="#94a3b8" roughness={0.72} />
-        </mesh>
-        {/* Light Polycarbonate/Steel Smoking Shelter Canopy */}
-        <mesh position={[0, 2.65, 0]} castShadow>
-          <boxGeometry args={[6.4, 0.12, 4.8]} />
-          <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.38} />
-        </mesh>
-        {[
-          [-2.9, -2.1],
-          [2.9, -2.1],
-          [-2.9, 2.1],
-          [2.9, 2.1],
-        ].map(([px, pz], pi) => (
-          <mesh key={`smcol-${pi}`} position={[px, 1.38, pz]}>
-            <boxGeometry args={[0.12, 2.55, 0.12]} />
-            <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.35} />
-          </mesh>
-        ))}
-        {/* 3 Wooden/Steel Smoking Benches + 2 Standing Ashtrays */}
-        {[-1.5, 1.5].map((bx, bi) => (
-          <group key={`smbench-${bi}`} position={[bx, 0.16, -1.2]}>
-            <mesh position={[0, 0.44, 0]} castShadow>
-              <boxGeometry args={[2.1, 0.07, 0.46]} />
-              <meshStandardMaterial map={oakTex || undefined} color="#b58352" roughness={0.62} />
-            </mesh>
-            <mesh position={[0, 0.78, -0.2]}>
-              <boxGeometry args={[2.1, 0.34, 0.06]} />
-              <meshStandardMaterial map={oakTex || undefined} color="#b58352" roughness={0.62} />
-            </mesh>
-            {[-0.85, 0.85].map((lx, li) => (
-              <mesh key={`sbl-${li}`} position={[lx, 0.22, 0]}>
-                <boxGeometry args={[0.07, 0.44, 0.42]} />
-                <meshStandardMaterial color="#1e293b" roughness={0.48} />
-              </mesh>
-            ))}
-          </group>
-        ))}
-        {[-2.2, 2.2].map((ax, ai) => (
-          <mesh key={`ash-${ai}`} position={[ax, 0.56, 1.2]}>
-            <cylinderGeometry args={[0.14, 0.16, 0.8, 12]} />
-            <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.3} />
-          </mesh>
-        ))}
-        {smokingSignTex && (
-          <mesh position={[0, 2.55, 2.42]}>
-            <planeGeometry args={[1.55, 0.45]} />
-            <meshBasicMaterial map={smokingSignTex} polygonOffset polygonOffsetFactor={-2} />
-          </mesh>
-        )}
-      </group>
-
       {/* ==================== 5. PERIMETER BOUNDARY WALLS & JL. KOMP. POLRI REAR LOOP ==================== */}
-      {/* Rear Perimeter Wall (Z = -34.0, split cleanly around Rear Motor Stairs at X: -18.2..-14.6) */}
       <mesh position={[-23.1, 1.1, -34.0]} castShadow receiveShadow>
         <boxGeometry args={[9.8, 2.2, 0.28]} />
         <meshStandardMaterial color={perimeterWallColor} roughness={0.84} />
       </mesh>
-      <mesh position={[11.2, 1.1, -34.0]} castShadow receiveShadow>
-        <boxGeometry args={[51.6, 2.2, 0.28]} />
+      <mesh position={[13.45, 1.1, -34.0]} castShadow receiveShadow>
+        <boxGeometry args={[56.1, 2.2, 0.28]} />
         <meshStandardMaterial color={perimeterWallColor} roughness={0.84} />
       </mesh>
-      {/* West Perimeter Wall facing Jl. Komp. Polri (X = -27.8, Side Security Gate opening at Z: +37.0..+43.0) */}
       <mesh position={[-27.8, 1.1, 1.5]} castShadow receiveShadow>
         <boxGeometry args={[0.28, 2.2, 71.0]} />
         <meshStandardMaterial color={perimeterWallColor} roughness={0.84} />
@@ -1238,15 +1505,13 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <boxGeometry args={[0.28, 2.2, 12.6]} />
         <meshStandardMaterial color={perimeterWallColor} roughness={0.84} />
       </mesh>
-      {/* East Perimeter Wall along Eastern Boundary of VIP Parking & Mess (X = +37.0) */}
-      <mesh position={[37.0, 1.1, 11.0]} castShadow receiveShadow>
+      <mesh position={[41.5, 1.1, 11.0]} castShadow receiveShadow>
         <boxGeometry args={[0.28, 2.2, 90.0]} />
         <meshStandardMaterial color={perimeterWallColor} roughness={0.84} />
       </mesh>
 
-      {/* Jl. Komp. Polri Rear Conblock Connector (Z: -43.0..-34.2) */}
-      <mesh position={[0.0, -0.02, -38.6]} receiveShadow>
-        <boxGeometry args={[76.0, 0.06, 8.8]} />
+      <mesh position={[2.0, -0.02, -38.6]} receiveShadow>
+        <boxGeometry args={[80.0, 0.06, 8.8]} />
         <meshStandardMaterial map={rearPavingTex || undefined} color={pavingColor} roughness={0.86} />
       </mesh>
 
@@ -1268,7 +1533,6 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <meshStandardMaterial color="#eab308" roughness={0.65} />
       </mesh>
 
-      {/* Sidewalk Feeder Bus Stop Shelter */}
       <group position={[-17.5, 0.08, 57.9]}>
         <mesh position={[0, 0.04, 0]} receiveShadow>
           <boxGeometry args={[5.4, 0.08, 1.75]} />
@@ -1459,20 +1723,16 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         )}
       </group>
 
-      {/* ==================== 8. RE-ORDERED WEST SIDE: JL. KOMP. POLRI -> VENDOR STALL STRIP -> CANAL BEHIND ==================== */}
-      {/* Jl. Komp. Polri Conblock Street directly adjacent to Campus/Pos Satpam (X: -36.5..-28.0, Z: -43..+59) */}
+      {/* ==================== 8. WEST SIDE CORRIDOR: JL. KOMP. POLRI -> VENDOR STALL STRIP -> CANAL BEHIND ==================== */}
       <mesh position={[-32.25, -0.03, 8.0]} receiveShadow>
         <boxGeometry args={[8.5, 0.06, 102.0]} />
         <meshStandardMaterial map={polriPavingTex || undefined} color={pavingColor} roughness={0.86} />
       </mesh>
-
-      {/* Vendor Stall Strip Pavement on Left Edge of Jl. Komp. Polri (X: -40.2..-36.5, backing onto Canal) */}
       <mesh position={[-38.35, 0.02, 5.0]} receiveShadow>
         <boxGeometry args={[3.7, 0.08, 92.0]} />
         <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#475569"} roughness={0.88} />
       </mesh>
 
-      {/* Relocated Urban Canal / River BEHIND the Left Vendor Stalls (X: -46.8..-40.2, Z: -58..+56) */}
       <mesh position={[-43.5, -0.92, -1.0]} receiveShadow>
         <boxGeometry args={[6.6, 0.08, 114]} />
         <meshStandardMaterial color="#334155" roughness={0.92} />
@@ -1494,7 +1754,6 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         />
       </mesh>
 
-      {/* Concrete Culvert Bridge across Relocated Canal at Gatot Subroto Sidewalk Corner (X = -43.5, Z = 56.6) */}
       <group position={[-43.5, 0, 56.6]}>
         <mesh position={[0, 0.04, 0]} castShadow receiveShadow>
           <boxGeometry args={[8.4, 0.14, 4.8]} />
@@ -1508,8 +1767,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         ))}
       </group>
 
-      {/* ==================== 9. JAKARTA CBD NEIGHBOR SKYLINE MASSES (CLEAR OF EAST VIP PARKING & RELOCATED CANAL) ==================== */}
-      {/* The Tower by Alam Sutera (West-NW Landmark, shifted west to X = -62 clear of relocated canal) */}
+      {/* ==================== 9. JAKARTA CBD NEIGHBOR SKYLINE MASSES ==================== */}
       <group position={[-62, 0, -18]}>
         <mesh position={[0, 6.5, 0]} castShadow receiveShadow>
           <boxGeometry args={[17.5, 13.0, 23.5]} />
@@ -1540,8 +1798,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         </mesh>
       </group>
 
-      {/* East Neighbor Ribbon-Glass Office Tower (shifted to X = +60 clear of VIP Parking & Mess) */}
-      <group position={[60, 0, 2]}>
+      <group position={[62, 0, 2]}>
         <mesh position={[0, 5.5, 0]} castShadow receiveShadow>
           <boxGeometry args={[21.5, 11.0, 24.5]} />
           <meshStandardMaterial color={isDaylight ? "#e2e8f0" : "#475569"} roughness={0.54} />
@@ -1576,7 +1833,6 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         </mesh>
       </group>
 
-      {/* Distant Across-Toll CBD Horizon Silhouettes */}
       {[
         { pos: [-66, 28, 112] as [number, number, number], size: [22, 56, 18] as [number, number, number] },
         { pos: [-26, 36, 110] as [number, number, number], size: [20, 72, 18] as [number, number, number] },
@@ -1599,26 +1855,21 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#f8fafc" roughness={0.62} />
       </instancedMesh>
-
       <instancedMesh ref={wheelStopRef} args={[undefined, undefined, wheelStopCount]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#94a3b8" roughness={0.78} />
       </instancedMesh>
-
       <instancedMesh ref={curbBlockRef} args={[curbBevelGeo, undefined, curbBlockCount]} frustumCulled={false}>
         <meshStandardMaterial color="#ffffff" roughness={0.68} />
       </instancedMesh>
-
       <instancedMesh ref={bollardRef} args={[undefined, undefined, bollardCount]} frustumCulled={false}>
         <cylinderGeometry args={[0.09, 0.1, 0.78, 12]} />
         <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.35} />
       </instancedMesh>
-
       <instancedMesh ref={roadDashRef} args={[undefined, undefined, roadDashCount]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#f8fafc" roughness={0.6} />
       </instancedMesh>
-
       <instancedMesh ref={buswayCurbRef} args={[undefined, undefined, buswayCurbCount]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#ffffff" roughness={0.72} />
@@ -1651,7 +1902,6 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <cylinderGeometry args={[0.05, 0.19, 0.64, 12]} />
         <meshStandardMaterial color="#f97316" roughness={0.48} />
       </instancedMesh>
-
       <instancedMesh ref={coneBandRef} args={[undefined, undefined, coneCount]} frustumCulled={false}>
         <cylinderGeometry args={[0.095, 0.13, 0.15, 12]} />
         <meshStandardMaterial color="#f8fafc" roughness={0.35} />
@@ -1664,6 +1914,15 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       <instancedMesh ref={ventLouverRef} args={[undefined, undefined, ventCount]} frustumCulled={false}>
         <boxGeometry args={[0.52, 0.82, 0.06]} />
         <meshStandardMaterial color="#1e293b" roughness={0.85} />
+      </instancedMesh>
+
+      <instancedMesh ref={wallPotRef} args={[undefined, undefined, WALL_POT_COORDS.length]} frustumCulled={false}>
+        <cylinderGeometry args={[0.28, 0.22, 0.46, 12]} />
+        <meshStandardMaterial color="#f1f5f9" roughness={0.62} />
+      </instancedMesh>
+      <instancedMesh ref={wallBushRef} args={[undefined, undefined, WALL_POT_COORDS.length]} frustumCulled={false}>
+        <dodecahedronGeometry args={[0.42, 1]} />
+        <meshStandardMaterial color={isDaylight ? "#2d6634" : "#153219"} roughness={0.88} />
       </instancedMesh>
     </group>
   );

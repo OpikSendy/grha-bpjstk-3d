@@ -362,12 +362,12 @@ function buildParkedVehicles(): {
   pushCar(19.6, PODIUM_Y + 0.02, 14.5, 0, 1, "#14532d");
   pushCar(22.05, PODIUM_Y + 0.02, 14.5, 0, 2, "#1e293b");
 
-  // 5. West Side Parkiran Khusus Tamu (4 bays) + 1 EV Car actively charging at SPKLU
-  [25.6, 22.9, 20.2, 17.5].forEach((wz, i) => {
+  // 5. West Side Parkiran Khusus Tamu (3 bays below Ramp 3) + 1 EV Car actively charging at SPKLU
+  [5.2, 2.6, 0.0].forEach((wz, i) => {
     const vType: VehicleType = i % 2 === 0 ? 0 : 1;
     pushCar(-25.8, 0.02, wz, Math.PI / 2, vType, CAR_PALETTE[(i * 3 + 2) % CAR_PALETTE.length]);
   });
-  pushCar(-25.8, 0.02, 11.4, Math.PI / 2, 2, "#f1f5f9"); // White EV SUV charging at EV bay
+  pushCar(-25.8, 0.02, -2.8, Math.PI / 2, 2, "#f1f5f9"); // White EV SUV charging at EV bay
 
   return { all, counts };
 }
@@ -390,11 +390,11 @@ interface MotorSpec {
 
 const MOTOR_SPECS: MotorSpec[] = (() => {
   const list: MotorSpec[] = [];
-  // 10 bikes under the 1 Compact Curved Side Canopy (aligned with Smoking Area, X=-25.6, Z=-7.8..+0.6)
-  for (let s = 0; s < 10; s++) {
+  // 9 bikes under the 1 Compact Curved Side Canopy (DEAD-STRAIGHT aligned with Smoking Area, X=-25.8, Z=-13.1..-20.1)
+  for (let s = 0; s < 9; s++) {
     list.push({
-      x: -25.65,
-      z: -7.7 + s * 0.92,
+      x: -25.75,
+      z: -13.1 - s * 0.87,
       rotY: Math.PI / 2 + ((s % 3) - 1) * 0.06,
       colorHex: MOTOR_PALETTE[s % MOTOR_PALETTE.length],
     });
@@ -440,7 +440,7 @@ const TREE_COORDS: Array<[number, number, number]> = [
   [-24.5, -35.6, 1.14], [-10.5, -35.6, 1.1], [2.5, -35.6, 1.14], [14.5, -35.6, 1.06],
   [28.5, -35.6, 1.12], [43.2, -32.0, 1.12], [43.2, -20.0, 1.1], [43.2, -8.0, 1.08],
   [43.2, 4.0, 1.12], [43.2, 16.0, 1.08], [43.2, 28.0, 1.1], [43.2, 40.0, 1.06],
-  [18.2, -29.0, 1.08], [18.2, -22.5, 1.02], [-25.2, -16.5, 1.16],
+  [18.2, -29.0, 1.08], [18.2, -22.5, 1.02], [-26.2, 13.0, 1.12],
 ];
 const TREE_COUNT = TREE_COORDS.length; // 42
 
@@ -452,7 +452,7 @@ const BONSAI_SPECS: Array<[number, number, number, number]> = [
   [4.8, PODIUM_Y + 0.3, 27.08, 1.04],
   [11.0, PODIUM_Y + 0.3, 27.08, 1.18],
   [14.8, PODIUM_Y + 0.3, 27.08, 1.12],
-  [-24.0, 0.02, -9.6, 1.24],
+  [-25.2, 0.02, -21.3, 1.24],
   [-9.6, 0.02, -21.8, 1.08],
 ];
 const BONSAI_COUNT = BONSAI_SPECS.length; // 8
