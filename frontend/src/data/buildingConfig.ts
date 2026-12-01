@@ -1,0 +1,295 @@
+export const TOWER_W = 34;
+export const TOWER_D = 34;
+export const FLOOR_H = 3.8;
+export const FLOOR7_Y = 26.6;
+export const CEILING_H = 3.2;
+export const TOTAL_FLOORS = 12;
+
+export type ViewFloorMode = "EXTERIOR" | "GROUND_LOBBY" | "FLOOR_7_RPT";
+
+export type ZoneId =
+  | "EXTERIOR_OVERVIEW"
+  | "EXTERIOR_GATE"
+  | "GROUND_LOBBY"
+  | "L7_LOBBY"
+  | "L7_LIFT_CORE"
+  | "L7_PSI_1"
+  | "L7_PSI_2"
+  | "L7_PSI_3"
+  | "L7_PSI_4"
+  | "L7_ASDEP_1"
+  | "L7_ASDEP_2"
+  | "L7_ASDEP_3"
+  | "L7_ASDEP_4"
+  | "L7_PMK"
+  | "L7_DEPUTI"
+  | "L7_MEETING"
+  | "L7_DEEP_ROOM"
+  | "L7_SERBAGUNA"
+  | "L7_PANTRY"
+  | "L7_MUSHOLA"
+  | "L7_LOCKER"
+  | "L7_CUTAWAY";
+
+export interface ZoneCameraPreset {
+  id: ZoneId;
+  label: string;
+  shortLabel: string;
+  floor: ViewFloorMode;
+  position: [number, number, number];
+  target: [number, number, number];
+  fov: number;
+}
+
+const EYE_L7 = FLOOR7_Y + 1.65;
+
+export const ZONE_CAMERA_PRESETS: Record<ZoneId, ZoneCameraPreset> = {
+  EXTERIOR_OVERVIEW: {
+    id: "EXTERIOR_OVERVIEW",
+    label: "Eksterior Grha BPJSTK · Gatot Subroto",
+    shortLabel: "Eksterior",
+    floor: "EXTERIOR",
+    position: [36, 30, 84],
+    target: [0, 20, 8],
+    fov: 50,
+  },
+  EXTERIOR_GATE: {
+    id: "EXTERIOR_GATE",
+    label: "Gerbang Utama & Pos Satpam",
+    shortLabel: "Gerbang",
+    floor: "EXTERIOR",
+    position: [19, 3.2, 68],
+    target: [6, 3.0, 44],
+    fov: 52,
+  },
+  GROUND_LOBBY: {
+    id: "GROUND_LOBBY",
+    label: "Drop-Off Kanopi & Lobby Dasar",
+    shortLabel: "Lobby Dasar",
+    floor: "GROUND_LOBBY",
+    position: [0, 2.3, 30],
+    target: [0, 3.0, 14],
+    fov: 54,
+  },
+  L7_LOBBY: {
+    id: "L7_LOBBY",
+    label: "Lantai 7 · Lobby & Security Marmer",
+    shortLabel: "Lobby L7",
+    floor: "FLOOR_7_RPT",
+    position: [-3.2, EYE_L7, 13.8],
+    target: [-1.4, FLOOR7_Y + 1.35, 7.0],
+    fov: 56,
+  },
+  L7_LIFT_CORE: {
+    id: "L7_LIFT_CORE",
+    label: "Lantai 7 · Area 4 Lift & Core",
+    shortLabel: "Area Lift",
+    floor: "FLOOR_7_RPT",
+    position: [0.0, EYE_L7, 6.2],
+    target: [0.0, FLOOR7_Y + 1.4, 1.8],
+    fov: 58,
+  },
+  L7_PSI_1: {
+    id: "L7_PSI_1",
+    label: "Lantai 7 · Ruang Kerja PSI 1",
+    shortLabel: "PSI 1",
+    floor: "FLOOR_7_RPT",
+    position: [0.2, EYE_L7, -7.2],
+    target: [-0.2, FLOOR7_Y + 1.05, -10.8],
+    fov: 56,
+  },
+  L7_PSI_2: {
+    id: "L7_PSI_2",
+    label: "Lantai 7 · Ruang Kerja PSI 2",
+    shortLabel: "PSI 2",
+    floor: "FLOOR_7_RPT",
+    position: [-7.4, EYE_L7, -7.4],
+    target: [-8.2, FLOOR7_Y + 1.05, -12.6],
+    fov: 56,
+  },
+  L7_PSI_3: {
+    id: "L7_PSI_3",
+    label: "Lantai 7 · Ruang Kerja PSI 3",
+    shortLabel: "PSI 3",
+    floor: "FLOOR_7_RPT",
+    position: [1.8, EYE_L7, -15.8],
+    target: [-0.4, FLOOR7_Y + 1.05, -14.2],
+    fov: 56,
+  },
+  L7_PSI_4: {
+    id: "L7_PSI_4",
+    label: "Lantai 7 · Ruang Kerja PSI 4",
+    shortLabel: "PSI 4",
+    floor: "FLOOR_7_RPT",
+    position: [7.8, EYE_L7, -7.4],
+    target: [8.0, FLOOR7_Y + 1.05, -12.6],
+    fov: 56,
+  },
+  L7_ASDEP_4: {
+    id: "L7_ASDEP_4",
+    label: "Lantai 7 · Ruang Asdep 4",
+    shortLabel: "Asdep 4",
+    floor: "FLOOR_7_RPT",
+    position: [-10.4, EYE_L7, -10.8],
+    target: [-14.6, FLOOR7_Y + 1.15, -10.8],
+    fov: 55,
+  },
+  L7_ASDEP_3: {
+    id: "L7_ASDEP_3",
+    label: "Lantai 7 · Ruang Asdep 3",
+    shortLabel: "Asdep 3",
+    floor: "FLOOR_7_RPT",
+    position: [-10.4, EYE_L7, -5.6],
+    target: [-14.6, FLOOR7_Y + 1.15, -5.6],
+    fov: 55,
+  },
+  L7_ASDEP_2: {
+    id: "L7_ASDEP_2",
+    label: "Lantai 7 · Ruang Asdep 2",
+    shortLabel: "Asdep 2",
+    floor: "FLOOR_7_RPT",
+    position: [-10.4, EYE_L7, -0.5],
+    target: [-14.6, FLOOR7_Y + 1.15, -0.5],
+    fov: 55,
+  },
+  L7_ASDEP_1: {
+    id: "L7_ASDEP_1",
+    label: "Lantai 7 · Ruang Asdep 1",
+    shortLabel: "Asdep 1",
+    floor: "FLOOR_7_RPT",
+    position: [-10.4, EYE_L7, 4.5],
+    target: [-14.6, FLOOR7_Y + 1.15, 4.5],
+    fov: 55,
+  },
+  L7_PMK: {
+    id: "L7_PMK",
+    label: "Lantai 7 · Ruang PMK",
+    shortLabel: "PMK",
+    floor: "FLOOR_7_RPT",
+    position: [-10.4, EYE_L7, 9.3],
+    target: [-14.6, FLOOR7_Y + 1.15, 9.3],
+    fov: 55,
+  },
+  L7_DEPUTI: {
+    id: "L7_DEPUTI",
+    label: "Lantai 7 · Ruang Deputi",
+    shortLabel: "Deputi",
+    floor: "FLOOR_7_RPT",
+    position: [-10.4, EYE_L7, 14.2],
+    target: [-14.6, FLOOR7_Y + 1.15, 14.2],
+    fov: 55,
+  },
+  L7_MEETING: {
+    id: "L7_MEETING",
+    label: "Lantai 7 · Meeting Room",
+    shortLabel: "Meeting",
+    floor: "FLOOR_7_RPT",
+    position: [1.8, EYE_L7, 7.6],
+    target: [1.8, FLOOR7_Y + 1.15, 13.0],
+    fov: 56,
+  },
+  L7_DEEP_ROOM: {
+    id: "L7_DEEP_ROOM",
+    label: "Lantai 7 · Deep Room (Focus Zone)",
+    shortLabel: "Deep Room",
+    floor: "FLOOR_7_RPT",
+    position: [6.8, EYE_L7, 7.6],
+    target: [6.8, FLOOR7_Y + 1.15, 13.0],
+    fov: 56,
+  },
+  L7_SERBAGUNA: {
+    id: "L7_SERBAGUNA",
+    label: "Lantai 7 · Ruang Serbaguna",
+    shortLabel: "Serbaguna",
+    floor: "FLOOR_7_RPT",
+    position: [7.6, EYE_L7, -2.8],
+    target: [13.2, FLOOR7_Y + 1.15, -2.8],
+    fov: 58,
+  },
+  L7_PANTRY: {
+    id: "L7_PANTRY",
+    label: "Lantai 7 · Pantry Karyawan",
+    shortLabel: "Pantry",
+    floor: "FLOOR_7_RPT",
+    position: [7.6, EYE_L7, 5.0],
+    target: [13.2, FLOOR7_Y + 1.15, 5.0],
+    fov: 56,
+  },
+  L7_MUSHOLA: {
+    id: "L7_MUSHOLA",
+    label: "Lantai 7 · Mushola & Wudhu",
+    shortLabel: "Mushola",
+    floor: "FLOOR_7_RPT",
+    position: [9.0, EYE_L7, 10.6],
+    target: [13.8, FLOOR7_Y + 1.05, 10.6],
+    fov: 56,
+  },
+  L7_LOCKER: {
+    id: "L7_LOCKER",
+    label: "Lantai 7 · Locker Room",
+    shortLabel: "Locker",
+    floor: "FLOOR_7_RPT",
+    position: [11.6, EYE_L7, -11.2],
+    target: [14.8, FLOOR7_Y + 1.15, -11.2],
+    fov: 56,
+  },
+  L7_CUTAWAY: {
+    id: "L7_CUTAWAY",
+    label: "Lantai 7 · Denah 3D Cutaway",
+    shortLabel: "Cutaway L7",
+    floor: "FLOOR_7_RPT",
+    position: [0.0, FLOOR7_Y + 34.0, 22.0],
+    target: [0.0, FLOOR7_Y, 0.0],
+    fov: 48,
+  },
+};
+
+export type CctvId =
+  | "CAM_L7_LOBBY"
+  | "CAM_L7_PSI"
+  | "CAM_L7_SERBAGUNA"
+  | "CAM_EXT_GATE";
+
+export interface CctvCameraSpec {
+  id: CctvId;
+  label: string;
+  zoneLabel: string;
+  position: [number, number, number];
+  lookAt: [number, number, number];
+  fov: number;
+}
+
+export const CCTV_CAMERAS: Record<CctvId, CctvCameraSpec> = {
+  CAM_L7_LOBBY: {
+    id: "CAM_L7_LOBBY",
+    label: "CAM-01 · Lobby & Security L7",
+    zoneLabel: "Lantai 7 Lobby Marmer",
+    position: [-5.8, FLOOR7_Y + 2.88, 15.8],
+    lookAt: [-0.8, FLOOR7_Y + 1.1, 6.4],
+    fov: 66,
+  },
+  CAM_L7_PSI: {
+    id: "CAM_L7_PSI",
+    label: "CAM-02 · Open Plan PSI 1–4",
+    zoneLabel: "Zona Utara RPT IT",
+    position: [-11.5, FLOOR7_Y + 2.88, -16.1],
+    lookAt: [3.5, FLOOR7_Y + 1.0, -10.5],
+    fov: 68,
+  },
+  CAM_L7_SERBAGUNA: {
+    id: "CAM_L7_SERBAGUNA",
+    label: "CAM-03 · Ruang Serbaguna",
+    zoneLabel: "Sayap Timur Lantai 7",
+    position: [9.2, FLOOR7_Y + 2.88, -7.7],
+    lookAt: [14.5, FLOOR7_Y + 1.1, 1.0],
+    fov: 66,
+  },
+  CAM_EXT_GATE: {
+    id: "CAM_EXT_GATE",
+    label: "CAM-04 · Gerbang Gatot Subroto",
+    zoneLabel: "Akses Utama & Parkir",
+    position: [14.5, 4.6, 54.0],
+    lookAt: [0.0, 1.8, 34.0],
+    fov: 64,
+  },
+};
