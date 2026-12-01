@@ -268,8 +268,8 @@ export function GrhaGateAndSignageMesh({
 
     const t = simTimeRef.current;
     // Active office hours: front sliding iron leaves sit open; paused: closed like weekend Street View
-    const leftTargetX = simulationActive ? 2.15 : 6.75;
-    const rightTargetX = simulationActive ? 14.35 : 12.65;
+    const leftTargetX = simulationActive ? 8.35 : 12.95;
+    const rightTargetX = simulationActive ? 20.55 : 18.85;
     if (leftGateLeafRef.current) {
       leftGateLeafRef.current.position.x = THREE.MathUtils.damp(
         leftGateLeafRef.current.position.x,
@@ -342,7 +342,7 @@ export function GrhaGateAndSignageMesh({
   return (
     <group>
       {/* ==================== 1. GROOVED TERRACOTTA MONUMENT WALL + 3D RELIEF "Grha bpjamsostek" ==================== */}
-      <group position={[-3.2, 0, 55.6]}>
+      <group position={[2.6, 0, 55.6]}>
         {/* Dark granite base plinth */}
         <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
           <boxGeometry args={[13.9, 0.24, 0.78]} />
@@ -455,7 +455,7 @@ export function GrhaGateAndSignageMesh({
       </group>
 
       {/* Right Sliding Black Iron Leaf (Exit Side) */}
-      <group ref={rightGateLeafRef} position={[14.35, 0, 55.3]}>
+      <group ref={rightGateLeafRef} position={[20.55, 0, 55.3]}>
         <mesh position={[0, 1.78, 0]} castShadow>
           <boxGeometry args={[5.75, 0.09, 0.08]} />
           <meshStandardMaterial color="#18181b" metalness={0.62} roughness={0.34} />
@@ -485,7 +485,7 @@ export function GrhaGateAndSignageMesh({
       </group>
 
       {/* Inner Automated Boom Barrier Island (Z = 51.2, X = 9.8) matching street-view bollards behind gate */}
-      <group position={[9.8, 0, 51.2]}>
+      <group position={[15.9, 0, 51.2]}>
         <mesh position={[0, 0.07, 0]} receiveShadow>
           <boxGeometry args={[1.55, 0.14, 3.6]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.76} />
@@ -565,7 +565,7 @@ export function GrhaGateAndSignageMesh({
       </group>
 
       {/* ==================== 3. MINIMALIST GREY ACP PEDESTRIAN PORTAL (X = +16.85, Z = 55.2) ==================== */}
-      <group position={[16.85, 0, 55.2]}>
+      <group position={[23.25, 0, 55.2]}>
         {/* Left & Right Minimalist ACP Portal Legs */}
         {[-0.95, 0.95].map((lx, li) => (
           <mesh key={`ppl-${li}`} position={[lx, 1.62, 0]} castShadow receiveShadow>
@@ -595,7 +595,7 @@ export function GrhaGateAndSignageMesh({
       </group>
 
       {/* ==================== 4. CURVED MONOLITHIC GREY PYLON SIGN (X = +19.5, Z = 55.2) ==================== */}
-      <group position={[19.5, 0, 55.2]}>
+      <group position={[26.4, 0, 55.2]}>
         {/* Dark Concrete Footing */}
         <mesh position={[0, 0.16, 0]} receiveShadow>
           <boxGeometry args={[2.18, 0.32, 0.88]} />
@@ -666,20 +666,20 @@ export function GrhaGateAndSignageMesh({
       </group>
 
       {/* Front Perimeter Masonry Base + Black Iron Fence Extensions (West & East of Monument/Pylon) */}
-      <mesh position={[-18.8, 0.24, 55.6]} receiveShadow>
-        <boxGeometry args={[17.2, 0.48, 0.28]} />
+      <mesh position={[-16.0, 0.24, 55.6]} receiveShadow>
+        <boxGeometry args={[23.6, 0.48, 0.28]} />
         <meshStandardMaterial color={acpDarkGrey} roughness={0.8} />
       </mesh>
-      <mesh position={[21.4, 0.24, 55.6]} receiveShadow>
-        <boxGeometry args={[1.6, 0.48, 0.28]} />
+      <mesh position={[28.55, 0.24, 55.6]} receiveShadow>
+        <boxGeometry args={[1.9, 0.48, 0.28]} />
         <meshStandardMaterial color={acpDarkGrey} roughness={0.8} />
       </mesh>
-      <mesh position={[-18.8, 1.56, 55.6]}>
-        <boxGeometry args={[17.2, 0.06, 0.06]} />
+      <mesh position={[-16.0, 1.56, 55.6]}>
+        <boxGeometry args={[23.6, 0.06, 0.06]} />
         <meshStandardMaterial color="#18181b" metalness={0.58} roughness={0.35} />
       </mesh>
-      <mesh position={[21.4, 1.56, 55.6]}>
-        <boxGeometry args={[1.6, 0.06, 0.06]} />
+      <mesh position={[28.55, 1.56, 55.6]}>
+        <boxGeometry args={[1.9, 0.06, 0.06]} />
         <meshStandardMaterial color="#18181b" metalness={0.58} roughness={0.35} />
       </mesh>
       <instancedMesh

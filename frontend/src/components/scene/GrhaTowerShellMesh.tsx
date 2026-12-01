@@ -287,14 +287,14 @@ export function GrhaTowerShellMesh({
       vTrussRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 6. Southeast Skylight Space-Frame Roof Grid (X: +17.5..+24.0, Z: -2.0..+11.5, Y = 8.46)
+    // 6. Southeast Skylight Space-Frame Roof Grid spanning cleanly over East Car Lot (X: +17.7..+29.0)
     if (skylightGridRef.current) {
       let idx = 0;
       const skyY = 8.46;
       const xMin = 17.7;
-      const xMax = 23.8;
-      const xMid = (xMin + xMax) / 2; // 20.75
-      const xSpan = xMax - xMin; // 6.1
+      const xMax = 29.0;
+      const xMid = (xMin + xMax) / 2; // 23.35
+      const xSpan = xMax - xMin; // 11.3
       const zMin = -1.8;
       const zMax = 11.2;
       const zMid = (zMin + zMax) / 2; // 4.7
@@ -857,28 +857,29 @@ export function GrhaTowerShellMesh({
         <meshStandardMaterial color="#eef2f6" metalness={0.55} roughness={0.26} />
       </instancedMesh>
 
-      {/* ==================== 7. SOUTHEAST SKYLIGHT SPACE-FRAME PODIUM WING (SLIM 6.5m: X +17.5..+24.0) ==================== */}
+      {/* ==================== 7. ELEVATED OPEN-UNDERNEATH SE SKYLIGHT WING (COVERS EAST CAR LOT: X +17.5..+29.2) ==================== */}
       <group>
-        {/* Solid Elevated Plinth Base (Y: 0..PODIUM_Y) */}
-        <mesh position={[20.75, PODIUM_Y / 2, 4.75]} receiveShadow>
-          <boxGeometry args={[6.5, PODIUM_Y, 13.5]} />
-          <meshStandardMaterial color={isDaylight ? "#b8c0ca" : "#475569"} roughness={0.78} />
-        </mesh>
-        {/* Perimeter Frame Pillars for Glazed Hall */}
-        {[
-          [23.8, -1.8],
-          [23.8, 4.75],
-          [23.8, 11.3],
-          [20.75, 11.3],
-        ].map(([px, pz], pi) => (
-          <mesh key={`skcol-${pi}`} position={[px, PODIUM_Y + 3.25, pz]} castShadow>
-            <boxGeometry args={[0.42, 6.5, 0.42]} />
+        {/* Slim East Perimeter Structural Columns supporting Elevated Skylight & Rear Annex (Y: 0..8.4m, clear of cars!) */}
+        {[-14.2, -8.2, -1.8, 4.75, 11.3].map((pz, pi) => (
+          <mesh key={`skcol-${pi}`} position={[29.15, 4.2, pz]} castShadow>
+            <boxGeometry args={[0.42, 8.4, 0.42]} />
             <meshStandardMaterial color={acpTint} roughness={0.42} metalness={0.28} />
           </mesh>
         ))}
-        {/* Translucent Side Curtain Walls */}
-        <mesh position={[23.85, PODIUM_Y + 3.2, 4.75]}>
-          <boxGeometry args={[0.12, 6.3, 13.1]} />
+
+        {/* Elevated Underside Structural Soffit Beam along East Edge (Y = 3.85m -> 3.65m clear headroom for SUV/HiAce) */}
+        <mesh position={[23.35, 3.85, 11.3]} castShadow>
+          <boxGeometry args={[11.7, 0.42, 0.4]} />
+          <meshStandardMaterial color={acpTint} roughness={0.42} metalness={0.28} />
+        </mesh>
+        <mesh position={[29.15, 3.85, -1.5]} castShadow>
+          <boxGeometry args={[0.4, 0.42, 26.0]} />
+          <meshStandardMaterial color={acpTint} roughness={0.42} metalness={0.28} />
+        </mesh>
+
+        {/* Upper Glazed Skylight Hall Facades (Y: 4.05 .. 8.20m — open underneath for East Car Parking!) */}
+        <mesh position={[29.18, 6.12, 4.75]}>
+          <boxGeometry args={[0.12, 4.15, 13.1]} />
           <meshStandardMaterial
             color={isDaylight ? "#3b8a91" : "#153d44"}
             metalness={0.7}
@@ -887,8 +888,8 @@ export function GrhaTowerShellMesh({
             opacity={0.74}
           />
         </mesh>
-        <mesh position={[20.75, PODIUM_Y + 3.2, 11.35]}>
-          <boxGeometry args={[6.3, 6.3, 0.12]} />
+        <mesh position={[23.35, 6.12, 11.35]}>
+          <boxGeometry args={[11.6, 4.15, 0.12]} />
           <meshStandardMaterial
             color={isDaylight ? "#3b8a91" : "#153d44"}
             metalness={0.7}
@@ -897,18 +898,20 @@ export function GrhaTowerShellMesh({
             opacity={0.74}
           />
         </mesh>
+
         {/* Upper Perimeter Fascia Ring around Skylight Roof */}
-        <mesh position={[20.75, 8.25, 11.35]} castShadow>
-          <boxGeometry args={[6.5, 0.52, 0.34]} />
+        <mesh position={[23.35, 8.25, 11.35]} castShadow>
+          <boxGeometry args={[11.8, 0.52, 0.34]} />
           <meshStandardMaterial color={acpTint} roughness={0.38} metalness={0.28} />
         </mesh>
-        <mesh position={[23.9, 8.25, 4.75]} castShadow>
+        <mesh position={[29.2, 8.25, 4.75]} castShadow>
           <boxGeometry args={[0.34, 0.52, 13.5]} />
           <meshStandardMaterial color={acpTint} roughness={0.38} metalness={0.28} />
         </mesh>
+
         {/* Bright Translucent Skylight Glass Deck (Y = 8.38) */}
-        <mesh position={[20.75, 8.38, 4.75]} receiveShadow>
-          <boxGeometry args={[6.1, 0.08, 13.1]} />
+        <mesh position={[23.35, 8.38, 4.75]} receiveShadow>
+          <boxGeometry args={[11.4, 0.08, 13.1]} />
           <meshStandardMaterial
             color={isDaylight ? "#d8eef6" : "#335869"}
             roughness={0.2}
@@ -926,9 +929,9 @@ export function GrhaTowerShellMesh({
           <meshStandardMaterial color="#e2e8f0" metalness={0.58} roughness={0.28} />
         </instancedMesh>
 
-        {/* Rear Flat-Roof Podium Annex connecting behind Skylight Hall (X: +17.5..+24.0, Z: -14.5..-2.0) */}
-        <mesh position={[20.75, 4.1, -8.25]} castShadow receiveShadow>
-          <boxGeometry args={[6.5, 8.2, 12.5]} />
+        {/* Elevated Rear Flat-Roof Annex Deck covering Rear East Cars & 3 HiAce (Y: 3.90 .. 8.20m, open below!) */}
+        <mesh position={[23.35, 6.05, -8.25]} castShadow receiveShadow>
+          <boxGeometry args={[11.7, 4.3, 12.5]} />
           <meshStandardMaterial
             map={acpBoxTex || undefined}
             color={acpTint}
@@ -936,8 +939,8 @@ export function GrhaTowerShellMesh({
             metalness={0.22}
           />
         </mesh>
-        <mesh position={[20.75, 8.35, -8.25]} receiveShadow>
-          <boxGeometry args={[6.65, 0.32, 12.65]} />
+        <mesh position={[23.35, 8.35, -8.25]} receiveShadow>
+          <boxGeometry args={[11.85, 0.32, 12.65]} />
           <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#64748b"} roughness={0.62} />
         </mesh>
       </group>

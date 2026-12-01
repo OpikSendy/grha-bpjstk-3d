@@ -67,13 +67,8 @@ export function getExteriorGroundY(x: number, z: number): number {
     return DROP_OFF_Y;
   }
 
-  // East Upper Connector Deck linking Ramp 1 -> Ramp 4 (X: +22.2..+30.0, Z: +22.5..+27.5)
-  if (x > 22.2 && x <= 30.0 && z >= 22.5 && z <= 27.5) {
-    return DROP_OFF_Y;
-  }
-
-  // East Covered Service Bay beneath ACP bridge (X: +17.4..+23.2, Z: +12.0..+17.4)
-  if (x >= 17.4 && x <= 23.2 && z >= 12.0 && z <= 17.4) {
+  // East Upper Connector Deck linking Ramp 1 -> Ramp 4 (X: +22.6..+29.3, Z: +22.5..+27.5)
+  if (x > 22.6 && x <= 29.3 && z >= 22.5 && z <= 27.5) {
     return DROP_OFF_Y;
   }
 
@@ -83,8 +78,8 @@ export function getExteriorGroundY(x: number, z: number): number {
     return THREE.MathUtils.clamp(t, 0, 1) * DROP_OFF_Y;
   }
 
-  // RAMP 1: Tanjakan Menuju Drop-Off (Front-East, X: +16.4..+21.8, Z: 27.5..38.0)
-  if (x >= 16.4 && x <= 21.8 && z > 27.5 && z <= 38.0) {
+  // RAMP 1: Tanjakan Menuju Drop-Off (Front-East, X: +17.1..+22.5, Z: 27.5..38.0)
+  if (x >= 17.1 && x <= 22.5 && z > 27.5 && z <= 38.0) {
     const t = 1 - (z - 27.5) / 10.5;
     return THREE.MathUtils.clamp(t, 0, 1) * DROP_OFF_Y;
   }
@@ -101,8 +96,8 @@ export function getExteriorGroundY(x: number, z: number): number {
     return THREE.MathUtils.clamp(t, 0, 1) * DROP_OFF_Y;
   }
 
-  // RAMP 4: Turunan Menuju Masjid & Parkiran Mobil Sisi Kanan (East, X: +24.2..+29.6, Z: 13.0..22.5)
-  if (x >= 24.2 && x <= 29.6 && z >= 13.0 && z < 22.5) {
+  // RAMP 4: Turunan Menuju Masjid & Parkiran Mobil Sisi Kanan (East, X: +23.3..+28.7, Z: 13.0..22.5)
+  if (x >= 23.3 && x <= 28.7 && z >= 13.0 && z < 22.5) {
     const t = (z - 13.0) / 9.5;
     return THREE.MathUtils.clamp(t, 0, 1) * DROP_OFF_Y;
   }

@@ -343,25 +343,21 @@ function buildParkedVehicles(): {
     }
   }
 
-  // 2. East Car Corridor LEFT Side (X = +26.25, against X=+24.0 wall): 1 Car -> [Masjid/Loading Z=+7.5] -> 4 Cars
+  // 2. East Car Corridor LEFT Side (X = +19.65, directly against Tower wall X=+17.5): 1 -> [Masjid Z=+7.5] -> 4
   const eastLeftZs = [10.5, 4.2, 1.4, -1.4, -4.2];
   eastLeftZs.forEach((ez, i) => {
     const vType: VehicleType = i === 0 ? 2 : i % 2 === 1 ? 1 : 0;
     const col = i < 2 ? "#1e293b" : i === 2 ? "#f1f5f9" : "#334155";
-    pushCar(26.25, 0.02, ez, Math.PI / 2, vType, col);
+    pushCar(19.65, 0.02, ez, Math.PI / 2, vType, col);
   });
 
-  // 3. East Car Corridor RIGHT Side (X = +35.75, against X=+38.2 wall): 8 Parked Cars
+  // 3. East Car Corridor RIGHT Side (X = +27.0, directly against Straight East Wall X=+29.5): 8 Parked Cars
   const eastRightZs = [12.5, 9.85, 7.2, 4.55, 1.9, -0.75, -3.4, -6.05];
   eastRightZs.forEach((ez, i) => {
     const vType: VehicleType = i % 3 === 0 ? 2 : i % 3 === 1 ? 1 : 0;
     const col = i < 3 ? "#1e293b" : CAR_PALETTE[(i * 2 + 1) % CAR_PALETTE.length];
-    pushCar(35.75, 0.02, ez, -Math.PI / 2, vType, col);
+    pushCar(27.0, 0.02, ez, -Math.PI / 2, vType, col);
   });
-
-  // 4. 2 Operational Vehicles parked in Covered East Bay beneath ACP Bridge (elevated PODIUM_Y)
-  pushCar(19.6, PODIUM_Y + 0.02, 14.5, 0, 1, "#14532d");
-  pushCar(22.05, PODIUM_Y + 0.02, 14.5, 0, 2, "#1e293b");
 
   // 5. West Side (shifted left after Smoking Area at Z=+7.6): 1 EV SUV charging (Z=+3.6) + 4 Guest Cars (Z=-2.1..-9.9)
   pushCar(-25.8, 0.02, 3.6, Math.PI / 2, 2, "#f1f5f9");
@@ -375,9 +371,9 @@ function buildParkedVehicles(): {
 
 // 3 Toyota HiAce High-Roof Vans at Rear End of Aligned East Car Corridor (Z = -12.5)
 const HIACE_SPECS: Array<{ x: number; z: number; rotY: number; colorHex: string }> = [
-  { x: 26.9, z: -12.5, rotY: 0, colorHex: "#f1f5f9" },
-  { x: 30.1, z: -12.5, rotY: 0, colorHex: "#cbd5e1" },
-  { x: 33.3, z: -12.5, rotY: 0, colorHex: "#14532d" },
+  { x: 20.1, z: -12.5, rotY: 0, colorHex: "#f1f5f9" },
+  { x: 23.3, z: -12.5, rotY: 0, colorHex: "#cbd5e1" },
+  { x: 26.5, z: -12.5, rotY: 0, colorHex: "#14532d" },
 ];
 const HIACE_COUNT = HIACE_SPECS.length; // 3
 
@@ -430,7 +426,7 @@ const TREE_COORDS: Array<[number, number, number]> = [
   // Jl. Gatot Subroto sidewalk (12)
   [-51.5, 57.3, 1.12], [-38.5, 57.3, 0.98], [-24.5, 57.3, 1.08], [-19.5, 57.3, 0.96],
   [21.8, 57.3, 1.06], [27.5, 57.3, 1.14], [36.5, 57.3, 1.0], [43.0, 57.3, 1.08],
-  [50.0, 57.3, 0.96], [57.0, 57.3, 1.04], [-25.5, 51.5, 1.02], [25.6, 48.0, 1.14],
+  [50.0, 57.3, 0.96], [57.0, 57.3, 1.04], [-25.5, 51.5, 1.02], [31.8, 50.0, 1.08],
   // West Bank of Relocated Canal (X = -48.5) & Sidewalk Edge (15)
   [-26.5, 50.2, 1.08], [-26.5, 29.2, 1.02],
   [-48.5, 44.0, 1.1], [-48.5, 34.0, 1.04], [-48.5, 22.0, 1.16], [-48.5, 10.0, 1.08],
@@ -439,9 +435,9 @@ const TREE_COORDS: Array<[number, number, number]> = [
   [-39.2, -34.0, 1.06],
   // Rear Jl. Komp. Polri & East Perimeter Grove (outside X=+41.5 wall!) (15)
   [-24.5, -35.6, 1.14], [-10.5, -35.6, 1.1], [2.5, -35.6, 1.14], [14.5, -35.6, 1.06],
-  [28.5, -35.6, 1.12], [40.4, -32.0, 1.12], [40.4, -20.0, 1.1], [40.4, -8.0, 1.08],
-  [40.4, 4.0, 1.12], [40.4, 16.0, 1.08], [36.0, 32.0, 1.14], [31.5, 43.0, 1.12],
-  [18.2, -29.0, 1.08], [18.2, -22.5, 1.02], [-26.2, 13.0, 1.12],
+  [28.5, -35.6, 1.12], [31.8, -32.0, 1.12], [31.8, -20.0, 1.1], [31.8, -8.0, 1.08],
+  [31.8, 4.0, 1.12], [31.8, 16.0, 1.08], [31.8, 28.0, 1.12], [31.8, 40.0, 1.1],
+  [14.2, -29.0, 1.06], [14.2, -22.5, 1.02], [-26.2, 13.0, 1.12],
 ];
 const TREE_COUNT = TREE_COORDS.length; // 42
 
