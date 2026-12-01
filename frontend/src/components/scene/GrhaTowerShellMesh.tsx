@@ -26,10 +26,8 @@ import {
 import { BpjsLogo3D } from "@/components/shared/BpjsLogo3D";
 import {
   getAcpSilverCladdingTexture,
-  getCalacattaMarbleTexture,
   getCurtainWallGlassTexture,
   getCurtainWallNightEmissiveTexture,
-  getLightOakTexture,
 } from "@/lib/textures";
 
 interface GrhaTowerShellMeshProps {
@@ -83,8 +81,6 @@ export function GrhaTowerShellMesh({
   const upperGlassTex = useMemo(() => getCurtainWallGlassTexture(isDaylight, 5), [isDaylight]);
   const lowerEmissiveTex = useMemo(() => getCurtainWallNightEmissiveTexture(4), []);
   const upperEmissiveTex = useMemo(() => getCurtainWallNightEmissiveTexture(5), []);
-  const groundMarbleTex = useMemo(() => getCalacattaMarbleTexture(), []);
-  const oakTex = useMemo(() => getLightOakTexture(), []);
 
   // Cached extruded architectural geometries (zero rebuild on state toggles)
   const foundationPlinthGeo = useMemo(
@@ -364,20 +360,6 @@ export function GrhaTowerShellMesh({
         <meshStandardMaterial color={isDaylight ? "#b4bcc6" : "#475569"} roughness={0.78} />
       </mesh>
 
-      {/* Ground Lobby Calacatta Interior Floor on GROUND_Y (+2.40m) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y + 0.02, 0]} receiveShadow>
-        <planeGeometry args={[TOWER_W - 0.6, TOWER_D - 0.6]} />
-        <meshStandardMaterial map={groundMarbleTex || undefined} color="#f8fafc" roughness={0.18} />
-      </mesh>
-      <mesh position={[0, GROUND_Y + 2.2, 6.2]} receiveShadow>
-        <boxGeometry args={[14.4, 4.4, 0.35]} />
-        <meshStandardMaterial map={groundMarbleTex || undefined} color="#f1f5f9" roughness={0.22} />
-      </mesh>
-      <mesh position={[0, GROUND_Y + 0.55, 8.8]} castShadow>
-        <boxGeometry args={[4.0, 1.05, 0.85]} />
-        <meshStandardMaterial map={oakTex || undefined} color="#d6b484" roughness={0.48} />
-      </mesh>
-
       {/* Authentic Curved-Front Bullnose Drop-Off Canopy + V-Angled Twin Tubular Columns (image_9aa9e8.jpg) */}
       <group position={[0, DROP_OFF_Y, outerHalf]}>
         <mesh geometry={bullnoseCanopyGeo} position={[0, 4.28, 0]} castShadow receiveShadow>
@@ -453,7 +435,8 @@ export function GrhaTowerShellMesh({
               metalness={0.78}
               roughness={0.12}
               transparent
-              opacity={0.76}
+              opacity={zSign > 0 ? 0.28 : 0.76}
+              depthWrite={zSign < 0}
             />
           </mesh>
           {/* Horizontal L1/L2 Silver Podium Transom + Mezzanine Glass Band (5.0..8.4m above podium) */}
@@ -622,11 +605,11 @@ export function GrhaTowerShellMesh({
         <mesh key={`f7gl-${fi}`} position={fg.pos}>
           <boxGeometry args={fg.size} />
           <meshStandardMaterial
-            color="#8fd4dc"
+            color="#a5dfe6"
             transparent
-            opacity={viewMode === "FLOOR_7_RPT" ? 0.16 : 0.72}
+            opacity={viewMode === "FLOOR_7_RPT" ? 0.14 : 0.24}
             roughness={0.08}
-            metalness={0.55}
+            metalness={0.48}
             depthWrite={false}
           />
         </mesh>

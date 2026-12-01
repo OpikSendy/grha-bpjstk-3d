@@ -8,10 +8,12 @@ import {
   CCTV_CAMERAS,
   CctvId,
   FLOOR7_Y,
+  GROUND_Y,
   ViewFloorMode,
   ZONE_CAMERA_PRESETS,
   ZoneId,
 } from "@/data/buildingConfig";
+import { GroundLobbyMesh } from "../ground/GroundLobbyMesh";
 import { DeskSeat } from "@/data/floor7Directory";
 import { RoomBooking } from "@/data/roomBookings";
 import { clampCameraPosition } from "@/lib/collisionBounds";
@@ -260,6 +262,7 @@ function GrhaLightingAndIBL({
   viewMode: ViewFloorMode;
 }) {
   const insideL7 = viewMode === "FLOOR_7_RPT";
+  const insideGf = viewMode === "GROUND_LOBBY";
   const bg = isDaylight ? "#cfe0f0" : "#080f1d";
   const fogColor = isDaylight ? "#d8e5f2" : "#0b1426";
 
@@ -308,6 +311,15 @@ function GrhaLightingAndIBL({
           <pointLight position={[-1, FLOOR7_Y + 2.8, -11.5]} intensity={16} distance={24} color="#f8fafc" />
           <pointLight position={[-2.5, FLOOR7_Y + 2.8, 10.5]} intensity={14} distance={22} color="#fffbeb" />
           <pointLight position={[12.0, FLOOR7_Y + 2.8, -2.5]} intensity={14} distance={22} color="#fffbeb" />
+        </>
+      )}
+
+      {/* Ground Lobby balanced interior fill lights (active only when inside Ground Lobby) */}
+      {insideGf && (
+        <>
+          <pointLight position={[0, GROUND_Y + 4.1, 8.5]} intensity={20} distance={24} color="#fffcf5" />
+          <pointLight position={[11.2, GROUND_Y + 3.8, 4.8]} intensity={18} distance={22} color="#f8fafc" />
+          <pointLight position={[-11.2, GROUND_Y + 3.8, -4.5]} intensity={16} distance={22} color="#eff6ff" />
         </>
       )}
 
@@ -822,8 +834,18 @@ export function GrhaScene3D({
     activeCctvId === "CAM_L7_SERBAGUNA";
   const isExtGateCctv = activeCctvId === "CAM_EXT_GATE";
 
+  // Floor 7 RPT architectural interior stays visible from EXTERIOR as a living showcase band!
   const showFloor7Interior =
+    isGliding ||
+    viewMode === "FLOOR_7_RPT" ||
+    viewMode === "EXTERIOR" ||
+    isFloor7Cctv;
+  // Heavy animated NPCs & CCTV domes only run when actually inside Floor 7
+  const showFloor7Npcs =
     isGliding || viewMode === "FLOOR_7_RPT" || isFloor7Cctv;
+  // Ground Lobby visible inside GROUND_LOBBY & through clear entrance glass in EXTERIOR
+  const showGroundLobby =
+    isGliding || viewMode === "GROUND_LOBBY" || viewMode === "EXTERIOR";
   const showExteriorMicro =
     isGliding || viewMode !== "FLOOR_7_RPT" || isCutaway || isExtGateCctv;
 
@@ -890,7 +912,15 @@ export function GrhaScene3D({
           />
         </group>
 
-        {/* Lantai 7 (RPT Tim IT) 1:1 Interior (Culled when orbiting building exterior) */}
+        {/* Ground Lobby Interior (Y = +2.40m: 4 Lift, Pelayanan Cabang, Resepsionis, Bank Mandiri KCP) */}
+        <group visible={showGroundLobby}>
+          <GroundLobbyMesh
+            isDaylight={isDaylight}
+            onSelectZone={onSelectZone}
+          />
+        </group>
+
+        {/* Lantai 7 (RPT Tim IT) 1:1 Interior (Visible as live diorama from EXTERIOR!) */}
         <group visible={showFloor7Interior}>
           <Floor7ShellMesh isDaylight={isDaylight} isCutaway={isCutaway} />
           <Floor7LobbyCoreMesh isDaylight={isDaylight} isCutaway={isCutaway} />
@@ -909,11 +939,13 @@ export function GrhaScene3D({
             isCutaway={isCutaway}
             onSelectZone={onSelectZone}
           />
-          <Floor7CctvAndNpcs
-            simulationActive={simulationActive && showFloor7Interior}
-            activeCctvId={activeCctvId}
-            onSelectCctv={onSelectCctv}
-          />
+          <group visible={showFloor7Npcs}>
+            <Floor7CctvAndNpcs
+              simulationActive={simulationActive && showFloor7Npcs}
+              activeCctvId={activeCctvId}
+              onSelectCctv={onSelectCctv}
+            />
+          </group>
         </group>
 
         <SpatialCameraRig

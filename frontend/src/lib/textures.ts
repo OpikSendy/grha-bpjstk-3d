@@ -826,6 +826,221 @@ export function getAssemblyPointSignTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
+/**
+ * Round white architectural wall clock mounted between Lift 2 & 3 on Ground Lobby marble wall.
+ */
+export function getWallClockTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "ground_lobby_wall_clock_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(256, 256);
+  if (g) {
+    g.clearRect(0, 0, 256, 256);
+    g.fillStyle = "#f8fafc";
+    g.beginPath();
+    g.arc(128, 128, 120, 0, Math.PI * 2);
+    g.fill();
+
+    g.strokeStyle = "#94a3b8";
+    g.lineWidth = 8;
+    g.stroke();
+
+    // 12 hour markers
+    for (let h = 0; h < 12; h++) {
+      const ang = (h / 12) * Math.PI * 2 - Math.PI / 2;
+      const rIn = h % 3 === 0 ? 88 : 98;
+      g.strokeStyle = "#1e293b";
+      g.lineWidth = h % 3 === 0 ? 5 : 2.5;
+      g.beginPath();
+      g.moveTo(128 + Math.cos(ang) * rIn, 128 + Math.sin(ang) * rIn);
+      g.lineTo(128 + Math.cos(ang) * 110, 128 + Math.sin(ang) * 110);
+      g.stroke();
+    }
+
+    // Hour & minute hands (~10:10 corporate aesthetic)
+    g.strokeStyle = "#0f172a";
+    g.lineCap = "round";
+    g.lineWidth = 7;
+    g.beginPath();
+    g.moveTo(128, 128);
+    g.lineTo(86, 98);
+    g.stroke();
+
+    g.lineWidth = 4.5;
+    g.beginPath();
+    g.moveTo(128, 128);
+    g.lineTo(182, 86);
+    g.stroke();
+
+    g.fillStyle = "#0f172a";
+    g.beginPath();
+    g.arc(128, 128, 7, 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Corporate blue-cyan elevator door graphic poster matching Ground Lobby Lift Bank photo.
+ */
+export function getLiftPosterTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "ground_lift_poster_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(256, 384);
+  if (g) {
+    const grad = g.createLinearGradient(0, 0, 0, 384);
+    grad.addColorStop(0, "#1d4ed8");
+    grad.addColorStop(0.55, "#0284c7");
+    grad.addColorStop(1, "#0f4c81");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 384);
+
+    // Subtle corporate green-yellow bottom ribbon
+    g.fillStyle = "#39b54a";
+    g.fillRect(0, 344, 256, 40);
+    g.fillStyle = "#d4e119";
+    g.fillRect(0, 336, 256, 10);
+
+    g.fillStyle = "#ffffff";
+    g.textAlign = "center";
+    g.font = '800 22px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("KERJA KERAS", 128, 86);
+    g.fillText("BEBAS CEMAS", 128, 118);
+
+    g.fillStyle = "rgba(255,255,255,0.22)";
+    g.beginPath();
+    g.arc(128, 224, 58, 0, Math.PI * 2);
+    g.fill();
+
+    g.fillStyle = "#ecfdf5";
+    g.font = '700 18px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("BPJS Ketenagakerjaan", 128, 368);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Digital queue display TV screen for Ruang Pelayanan Cabang BPJSTK.
+ */
+export function getPelayananQueueTvTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "pelayanan_queue_tv_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(512, 288);
+  if (g) {
+    g.fillStyle = "#e0f2fe";
+    g.fillRect(0, 0, 512, 288);
+
+    // Header bar
+    g.fillStyle = "#0284c7";
+    g.fillRect(0, 0, 512, 52);
+    g.fillStyle = "#ffffff";
+    g.font = '800 24px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("ANTRIAN PELAYANAN CABANG · GRHA", 20, 34);
+
+    // Active ticket box (right)
+    g.fillStyle = "#0ea5e9";
+    g.fillRect(280, 68, 214, 196);
+    g.fillStyle = "#e0f2fe";
+    g.textAlign = "center";
+    g.font = '700 20px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("NOMOR ANTRIAN", 387, 108);
+    g.fillStyle = "#ffffff";
+    g.font = '800 68px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("A018", 387, 178);
+    g.fillStyle = "#fef08a";
+    g.font = '700 24px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("LOKET 2 · JHT", 387, 234);
+
+    // Left counter list
+    g.textAlign = "left";
+    const rows = [
+      ["LOKET 1", "A017", "#39b54a"],
+      ["LOKET 2", "A018", "#0284c7"],
+      ["LOKET 3", "B009", "#15803d"],
+      ["LOKET 4", "C004", "#0369a1"],
+    ];
+    rows.forEach(([loket, num, col], i) => {
+      const y = 68 + i * 50;
+      g.fillStyle = "#ffffff";
+      g.fillRect(18, y, 246, 42);
+      g.fillStyle = col;
+      g.fillRect(18, y, 10, 42);
+      g.fillStyle = "#0f172a";
+      g.font = '700 18px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+      g.fillText(loket, 40, y + 27);
+      g.fillStyle = col;
+      g.font = '800 22px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+      g.fillText(num, 176, y + 28);
+    });
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Bank Mandiri KCP storefront fascia texture (signature #003d79 navy blue + #f5b800 golden ribbon).
+ */
+export function getMandiriFasciaTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "bank_mandiri_kcp_fascia_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(1024, 192);
+  if (g) {
+    g.fillStyle = "#003d79";
+    g.fillRect(0, 0, 1024, 192);
+
+    // Signature golden ribbon swoosh
+    g.fillStyle = "#f5b800";
+    g.beginPath();
+    g.moveTo(0, 152);
+    g.quadraticCurveTo(360, 118, 1024, 48);
+    g.lineTo(1024, 88);
+    g.quadraticCurveTo(360, 148, 0, 178);
+    g.closePath();
+    g.fill();
+
+    // Bold lowercase "mandiri" corporate wordmark
+    g.fillStyle = "#ffffff";
+    g.textAlign = "left";
+    g.textBaseline = "middle";
+    g.font = '800 84px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("mandiri", 58, 86);
+
+    g.fillStyle = "#fde68a";
+    g.font = '700 28px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("KCP GRHA BPJS KETENAGAKERJAAN · ATM CENTER", 420, 138);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
 export interface SignTextureOptions {
   width?: number;
   height?: number;

@@ -263,6 +263,31 @@ export function TopControlBar({
               </button>
             );
           })
+        ) : viewMode === "GROUND_LOBBY" ? (
+          ([
+            "GROUND_LOBBY",
+            "GF_PELAYANAN",
+            "GF_WAITING_RECEPTION",
+            "GF_MANDIRI",
+            "EXTERIOR_GATE",
+            "L7_LOBBY",
+          ] as ZoneId[]).map((zId) => {
+            const p = ZONE_CAMERA_PRESETS[zId];
+            return (
+              <button
+                key={zId}
+                type="button"
+                onClick={() => onSelectZone(zId)}
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  activeZone === zId
+                    ? "bg-slate-900 text-white"
+                    : "bg-slate-100/90 text-slate-700 hover:bg-emerald-50 hover:text-[#146c43]"
+                }`}
+              >
+                {p.shortLabel}
+              </button>
+            );
+          })
         ) : (
           ([
             "EXTERIOR_OVERVIEW",
