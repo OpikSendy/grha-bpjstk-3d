@@ -69,7 +69,7 @@ const TWIN_GLOBE_COORDS: Array<[number, number]> = [
 
 const FRONT_LEAF_PICKETS = 26;
 const REAR_GATE_PICKETS = 22;
-const PERIMETER_PICKETS = 46; // 42 west + 4 short east connector to X = +22.2 wall
+const PERIMETER_PICKETS = 48; // West: X = -27.2 .. +0.8 up to Monument Wall
 
 /**
  * Phase 3 Authentic Grha BPJSTK Front & Rear Gate Architecture:
@@ -197,24 +197,15 @@ export function GrhaGateAndSignageMesh({
       ref.instanceMatrix.needsUpdate = true;
     }
 
-    // 2. Perimeter Black Iron Fence Extensions (West: X=-27.2..-10.4 -> 42 bars; East: X=21.2..27.4 -> 12 bars)
+    // 2. Perimeter Black Iron Fence Extensions (West: X = -27.2 .. +0.8 -> 48 bars up to Monument Wall)
     if (perimeterPicketsRef.current) {
-      let idx = 0;
-      for (let i = 0; i < 42; i++) {
-        const px = -27.2 + (i / 41) * 16.8;
+      for (let i = 0; i < PERIMETER_PICKETS; i++) {
+        const px = -27.2 + (i / (PERIMETER_PICKETS - 1)) * 28.0;
         dummy.position.set(px, 1.02, 55.6);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
-        perimeterPicketsRef.current.setMatrixAt(idx++, dummy.matrix);
-      }
-      for (let j = 0; j < 4; j++) {
-        const px = 20.85 + (j / 3) * 1.15;
-        dummy.position.set(px, 1.02, 55.6);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        perimeterPicketsRef.current.setMatrixAt(idx++, dummy.matrix);
+        perimeterPicketsRef.current.setMatrixAt(i, dummy.matrix);
       }
       perimeterPicketsRef.current.instanceMatrix.needsUpdate = true;
     }
@@ -268,8 +259,8 @@ export function GrhaGateAndSignageMesh({
 
     const t = simTimeRef.current;
     // Active office hours: front sliding iron leaves sit open; paused: closed like weekend Street View
-    const leftTargetX = simulationActive ? 8.35 : 12.95;
-    const rightTargetX = simulationActive ? 20.55 : 18.85;
+    const leftTargetX = simulationActive ? 11.9 : 17.55;
+    const rightTargetX = simulationActive ? 25.1 : 22.85;
     if (leftGateLeafRef.current) {
       leftGateLeafRef.current.position.x = THREE.MathUtils.damp(
         leftGateLeafRef.current.position.x,
@@ -342,7 +333,7 @@ export function GrhaGateAndSignageMesh({
   return (
     <group>
       {/* ==================== 1. GROOVED TERRACOTTA MONUMENT WALL + 3D RELIEF "Grha bpjamsostek" ==================== */}
-      <group position={[2.6, 0, 55.6]}>
+      <group position={[7.8, 0, 55.6]}>
         {/* Dark granite base plinth */}
         <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
           <boxGeometry args={[13.9, 0.24, 0.78]} />
@@ -412,19 +403,19 @@ export function GrhaGateAndSignageMesh({
 
       {/* ==================== 2. WIDE BLACK IRON SLIDING FENCE GATE (NO GREEN CANOPY) ==================== */}
       {/* Concrete Gate Side Piers & Lower Steel Track Rail (X: +3.8 .. +15.6, Z = 55.4) */}
-      {[3.75, 15.65].map((px, pi) => (
+      {[14.95, 25.45].map((px, pi) => (
         <mesh key={`gpier-${pi}`} position={[px, 1.05, 55.4]} castShadow receiveShadow>
           <boxGeometry args={[0.38, 2.1, 0.44]} />
           <meshStandardMaterial color={acpDarkGrey} roughness={0.65} />
         </mesh>
       ))}
-      <mesh position={[9.7, 0.03, 55.4]}>
-        <boxGeometry args={[12.2, 0.04, 0.1]} />
+      <mesh position={[20.2, 0.03, 55.4]}>
+        <boxGeometry args={[10.8, 0.04, 0.1]} />
         <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.35} />
       </mesh>
 
       {/* Left Sliding Black Iron Leaf (Entry Side) */}
-      <group ref={leftGateLeafRef} position={[2.15, 0, 55.4]}>
+      <group ref={leftGateLeafRef} position={[11.9, 0, 55.4]}>
         {/* Top, Mid & Bottom Heavy Black Steel Frame Rails */}
         <mesh position={[0, 1.78, 0]} castShadow>
           <boxGeometry args={[5.75, 0.09, 0.08]} />
@@ -455,7 +446,7 @@ export function GrhaGateAndSignageMesh({
       </group>
 
       {/* Right Sliding Black Iron Leaf (Exit Side) */}
-      <group ref={rightGateLeafRef} position={[20.55, 0, 55.3]}>
+      <group ref={rightGateLeafRef} position={[25.1, 0, 55.3]}>
         <mesh position={[0, 1.78, 0]} castShadow>
           <boxGeometry args={[5.75, 0.09, 0.08]} />
           <meshStandardMaterial color="#18181b" metalness={0.62} roughness={0.34} />
@@ -485,7 +476,7 @@ export function GrhaGateAndSignageMesh({
       </group>
 
       {/* Inner Automated Boom Barrier Island (Z = 51.2, X = 9.8) matching street-view bollards behind gate */}
-      <group position={[15.9, 0, 51.2]}>
+      <group position={[20.2, 0, 51.2]}>
         <mesh position={[0, 0.07, 0]} receiveShadow>
           <boxGeometry args={[1.55, 0.14, 3.6]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.76} />
@@ -565,7 +556,7 @@ export function GrhaGateAndSignageMesh({
       </group>
 
       {/* ==================== 3. MINIMALIST GREY ACP PEDESTRIAN PORTAL (X = +16.85, Z = 55.2) ==================== */}
-      <group position={[23.25, 0, 55.2]}>
+      <group position={[26.75, 0, 55.2]}>
         {/* Left & Right Minimalist ACP Portal Legs */}
         {[-0.95, 0.95].map((lx, li) => (
           <mesh key={`ppl-${li}`} position={[lx, 1.62, 0]} castShadow receiveShadow>
@@ -595,7 +586,7 @@ export function GrhaGateAndSignageMesh({
       </group>
 
       {/* ==================== 4. CURVED MONOLITHIC GREY PYLON SIGN (X = +19.5, Z = 55.2) ==================== */}
-      <group position={[26.4, 0, 55.2]}>
+      <group position={[28.85, 0, 55.2]}>
         {/* Dark Concrete Footing */}
         <mesh position={[0, 0.16, 0]} receiveShadow>
           <boxGeometry args={[2.18, 0.32, 0.88]} />
@@ -666,20 +657,12 @@ export function GrhaGateAndSignageMesh({
       </group>
 
       {/* Front Perimeter Masonry Base + Black Iron Fence Extensions (West & East of Monument/Pylon) */}
-      <mesh position={[-16.0, 0.24, 55.6]} receiveShadow>
-        <boxGeometry args={[23.6, 0.48, 0.28]} />
+      <mesh position={[-13.2, 0.24, 55.6]} receiveShadow>
+        <boxGeometry args={[28.6, 0.48, 0.28]} />
         <meshStandardMaterial color={acpDarkGrey} roughness={0.8} />
       </mesh>
-      <mesh position={[28.55, 0.24, 55.6]} receiveShadow>
-        <boxGeometry args={[1.9, 0.48, 0.28]} />
-        <meshStandardMaterial color={acpDarkGrey} roughness={0.8} />
-      </mesh>
-      <mesh position={[-16.0, 1.56, 55.6]}>
-        <boxGeometry args={[23.6, 0.06, 0.06]} />
-        <meshStandardMaterial color="#18181b" metalness={0.58} roughness={0.35} />
-      </mesh>
-      <mesh position={[28.55, 1.56, 55.6]}>
-        <boxGeometry args={[1.9, 0.06, 0.06]} />
+      <mesh position={[-13.2, 1.56, 55.6]}>
+        <boxGeometry args={[28.6, 0.06, 0.06]} />
         <meshStandardMaterial color="#18181b" metalness={0.58} roughness={0.35} />
       </mesh>
       <instancedMesh

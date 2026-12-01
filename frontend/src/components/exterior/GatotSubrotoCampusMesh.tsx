@@ -25,15 +25,15 @@ const localTexCache = new Map<string, THREE.CanvasTexture>();
 const localGeomCache = new Map<string, THREE.BufferGeometry>();
 
 function getDropOffLoopGeometry(): THREE.BufferGeometry {
-  const key = "drop_off_loop_podium_v4";
+  const key = "drop_off_loop_podium_v5";
   const hit = localGeomCache.get(key);
   if (hit) return hit;
 
   const s = new THREE.Shape();
   s.moveTo(-22.2, -26.2);
-  s.lineTo(19.5, -26.2);
-  s.quadraticCurveTo(22.4, -26.2, 22.4, -24.1);
-  s.quadraticCurveTo(22.4, -22.0, 19.5, -22.0);
+  s.lineTo(24.2, -26.2);
+  s.quadraticCurveTo(26.6, -26.2, 26.6, -24.1);
+  s.quadraticCurveTo(26.6, -22.0, 24.2, -22.0);
   s.lineTo(-22.2, -22.0);
   s.quadraticCurveTo(-24.8, -22.0, -24.8, -24.1);
   s.quadraticCurveTo(-24.8, -26.2, -22.2, -26.2);
@@ -250,7 +250,8 @@ function getNoParkingHatchTexture(): THREE.CanvasTexture | null {
 }
 
 const PARKING_ROWS_Z = [31.9, 36.1, 43.0, 47.2];
-const PARKING_COLS_X = Array.from({ length: 10 }, (_, i) => -21.0 + i * 2.55);
+const UPPER_PARKING_COLS_X = Array.from({ length: 17 }, (_, i) => -21.0 + i * 2.55); // X: -21.0 .. +19.8
+const LOWER_PARKING_COLS_X = Array.from({ length: 14 }, (_, i) => -21.0 + i * 2.55); // X: -21.0 .. +12.15
 
 // 4-Ramp Length & Slope Constants
 const RAMP_FRONT_EAST_LEN = 10.5; // Ramp 1: Front Ascent to Drop-Off (Z: 38.0 -> 27.5)
@@ -267,7 +268,7 @@ const JPO_X = 33.0;
 const JPO_DECK_Y = 6.0;
 
 // 10 Semi-Basement Retaining Wall Vents (cleanly split around Front Stairs #1 at X: -6.5..-1.5)
-const RETAINING_VENT_XS = [-20.2, -16.8, -13.4, -10.0, 0.8, 3.6, 6.4, 9.2, 12.0, 14.8];
+const RETAINING_VENT_XS = [-20.2, -16.8, -13.4, -10.0, 0.8, 3.6, 6.4, 9.2, 12.0, 14.8, 17.6, 20.4];
 
 // 12 Ornamental Potted Plants along West Inner Garden & Rear Building Wall (matching image_9c864a & 9c8664)
 const WALL_POT_COORDS: Array<[number, number]> = [
@@ -495,9 +496,9 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
   const wallPotRef = useRef<THREE.InstancedMesh>(null);
   const wallBushRef = useRef<THREE.InstancedMesh>(null);
 
-  const stallLineCount = 80; // 44 front + 4 backbones + 4 aisle + 3 retaining + 7 eastLeft + 9 eastRight + 4 hiAce + 5 westGuest
-  const wheelStopCount = 61; // 40 front + 5 eastLeft + 8 eastRight + 3 HiAce + 4 westGuest + 1 EV
-  const curbBlockCount = 112; // 22 drvW + 10 drvE + 34 curvedWestGarden + 28 polriW + 18 polriRear
+  const stallLineCount = 100; // 36 upper + 30 lower + 4 backbones + 5 aisle + 7 eastLeft + 9 eastRight + 4 hiAce + 5 westGuest
+  const wheelStopCount = 83;  // 34 upper + 28 lower + 5 eastLeft + 8 eastRight + 3 HiAce + 5 westEvGuest
+  const curbBlockCount = 111; // 14 drvW + 17 drvE + 34 curvedWest + 28 polriW + 18 polriRear
   const bollardCount = 30;
   const roadDashCount = 156;
   const buswayCurbCount = 96;
@@ -512,11 +513,12 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
     const dark = new THREE.Color("#1e293b");
     const amber = new THREE.Color("#eab308");
 
-    // 1. White parking stall lines (78 total)
+    // 1. White parking stall lines (100 total)
     if (stallLineRef.current) {
       let idx = 0;
-      for (const rz of PARKING_ROWS_Z) {
-        for (let c = 0; c <= PARKING_COLS_X.length; c++) {
+      // Upper 2 rows (17 cols -> 18 dividers each = 36)
+      for (const rz of [PARKING_ROWS_Z[0], PARKING_ROWS_Z[1]]) {
+        for (let c = 0; c <= UPPER_PARKING_COLS_X.length; c++) {
           const lx = -21.0 - 1.275 + c * 2.55;
           dummy.position.set(lx, 0.032, rz);
           dummy.rotation.set(0, 0, 0);
@@ -525,30 +527,40 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
           stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
         }
       }
-      const rowBackZ = [34.0, 34.05, 45.1, 45.15];
-      for (let r = 0; r < 4; r++) {
-        dummy.position.set(-9.52, 0.032, rowBackZ[r]);
+      // Lower 2 rows (14 cols -> 15 dividers each = 30)
+      for (const rz of [PARKING_ROWS_Z[2], PARKING_ROWS_Z[3]]) {
+        for (let c = 0; c <= LOWER_PARKING_COLS_X.length; c++) {
+          const lx = -21.0 - 1.275 + c * 2.55;
+          dummy.position.set(lx, 0.032, rz);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(0.11, 0.008, 4.1);
+          dummy.updateMatrix();
+          stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
+        }
+      }
+      // 4 Horizontal backbones (Upper block spans -22.275..+21.075 = 43.35m; Lower spans -22.275..+13.425 = 35.7m)
+      const backbones: Array<[number, number, number]> = [
+        [-0.6, 34.0, 43.35],
+        [-0.6, 34.05, 43.35],
+        [-4.425, 45.1, 35.7],
+        [-4.425, 45.15, 35.7],
+      ];
+      for (const [bx, bz, bw] of backbones) {
+        dummy.position.set(bx, 0.032, bz);
         dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(25.6, 0.008, 0.11);
+        dummy.scale.set(bw, 0.008, 0.11);
         dummy.updateMatrix();
         stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
       }
-      for (let s = 0; s < 4; s++) {
-        dummy.position.set(-22.2 + s * 8.4, 0.032, 39.6);
+      // 5 Central Aisle Stop-Bar Stripes along Z = 39.6
+      for (let s = 0; s < 5; s++) {
+        dummy.position.set(-19.5 + s * 9.0, 0.032, 39.6);
         dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(3.2, 0.008, 0.12);
+        dummy.scale.set(3.4, 0.008, 0.12);
         dummy.updateMatrix();
         stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
       }
-      for (const wx of [7.5, 11.8, 15.8]) {
-        dummy.position.set(wx, 0.032, 28.65);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(0.12, 0.008, 2.1);
-        dummy.updateMatrix();
-        stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
-      }
-
-      // East Left Side (directly against Tower wall X = +17.5): 1 car (Z=+10.5) + Masjid/Loading (Z=+7.5) + 4 cars -> 7 dividers
+      // East Left Side (7 dividers)
       for (const lz of [11.9, 9.1, 5.6, 2.8, 0.0, -2.8, -5.6]) {
         dummy.position.set(19.65, 0.032, lz);
         dummy.rotation.set(0, 0, 0);
@@ -556,17 +568,15 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         dummy.updateMatrix();
         stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
       }
-
-      // East Right Side (directly against Straight East Wall X = +29.5): 8 parked cars -> 9 dividers
+      // East Right Side shifted clear of Ramp 4 foot (9 dividers: Z = +12.375 .. -8.025)
       for (let r = 0; r <= 8; r++) {
-        dummy.position.set(27.0, 0.032, 13.825 - r * 2.65);
+        dummy.position.set(27.0, 0.032, 12.375 - r * 2.55);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(4.1, 0.008, 0.11);
         dummy.updateMatrix();
         stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
       }
-
-      // East Rear 3 Toyota HiAce Bays (X = 20.1, 23.3, 26.5, Z = -12.5) -> 4 dividers
+      // East Rear 3 HiAce Bays (4 dividers)
       for (let h = 0; h <= 3; h++) {
         dummy.position.set(18.5 + h * 3.2, 0.032, -12.5);
         dummy.rotation.set(0, 0, 0);
@@ -574,8 +584,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         dummy.updateMatrix();
         stallLineRef.current.setMatrixAt(idx++, dummy.matrix);
       }
-
-      // West Guest Parking Bays shifted left (4 bays at Z = -2.1, -4.7, -7.3, -9.9) -> 5 dividers
+      // West Guest 4 Bays (5 dividers)
       for (let g = 0; g <= 4; g++) {
         dummy.position.set(-25.8, 0.032, -0.8 - g * 2.6);
         dummy.rotation.set(0, 0, 0);
@@ -586,20 +595,27 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       stallLineRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 2. Precast concrete wheel stops (40 front + 5 eastLeft + 8 eastRight + 3 HiAce + 4 westGuest/EV = 60)
+    // 2. Precast concrete wheel stops (83 total)
     if (wheelStopRef.current) {
       let idx = 0;
-      const stopZ = [33.6, 34.4, 44.7, 45.5];
-      for (let r = 0; r < 4; r++) {
-        for (const cx of PARKING_COLS_X) {
-          dummy.position.set(cx, 0.065, stopZ[r]);
+      for (const rz of [33.6, 34.4]) {
+        for (const cx of UPPER_PARKING_COLS_X) {
+          dummy.position.set(cx, 0.065, rz);
           dummy.rotation.set(0, 0, 0);
           dummy.scale.set(1.55, 0.09, 0.18);
           dummy.updateMatrix();
           wheelStopRef.current.setMatrixAt(idx++, dummy.matrix);
         }
       }
-      // East Left (5 cars hugging Tower wall X = +17.5)
+      for (const rz of [44.7, 45.5]) {
+        for (const cx of LOWER_PARKING_COLS_X) {
+          dummy.position.set(cx, 0.065, rz);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1.55, 0.09, 0.18);
+          dummy.updateMatrix();
+          wheelStopRef.current.setMatrixAt(idx++, dummy.matrix);
+        }
+      }
       for (const ez of [10.5, 4.2, 1.4, -1.4, -4.2]) {
         dummy.position.set(18.1, 0.065, ez);
         dummy.rotation.set(0, Math.PI / 2, 0);
@@ -607,15 +623,13 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         dummy.updateMatrix();
         wheelStopRef.current.setMatrixAt(idx++, dummy.matrix);
       }
-      // East Right (8 cars hugging Straight East Wall X = +29.5)
-      for (const ez of [12.5, 9.85, 7.2, 4.55, 1.9, -0.75, -3.4, -6.05]) {
+      for (const ez of [11.1, 8.55, 6.0, 3.45, 0.9, -1.65, -4.2, -6.75]) {
         dummy.position.set(28.55, 0.065, ez);
         dummy.rotation.set(0, Math.PI / 2, 0);
         dummy.scale.set(1.55, 0.09, 0.18);
         dummy.updateMatrix();
         wheelStopRef.current.setMatrixAt(idx++, dummy.matrix);
       }
-      // East Rear 3 HiAce Vans
       for (const hx of [20.1, 23.3, 26.5]) {
         dummy.position.set(hx, 0.065, -14.85);
         dummy.rotation.set(0, 0, 0);
@@ -623,7 +637,6 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         dummy.updateMatrix();
         wheelStopRef.current.setMatrixAt(idx++, dummy.matrix);
       }
-      // West EV (1) + Guest (4) shifted left
       for (const wz of [3.6, -2.1, -4.7, -7.3, -9.9]) {
         dummy.position.set(-27.2, 0.065, wz);
         dummy.rotation.set(0, Math.PI / 2, 0);
@@ -637,9 +650,9 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
     // 3. Curbs: Front Driveway + Organic Curved West Inner Garden Curb (34) + Jl. Komp. Polri (46) = 112
     if (curbBlockRef.current) {
       let idx = 0;
-      // Main Driveway West Curb (X = 9.8, Z: 31.5..53.5 -> 22 blocks)
-      for (let i = 0; i < 22; i++) {
-        dummy.position.set(9.8, 0.09, 31.5 + i * 1.0);
+      // Main Driveway West Curb bordering Lower Parking Block (X = 15.0, Z: 41.5..54.5 -> 14 blocks)
+      for (let i = 0; i < 14; i++) {
+        dummy.position.set(15.0, 0.09, 41.5 + i * 1.0);
         dummy.rotation.set(0, Math.PI / 2, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
@@ -647,9 +660,9 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         curbBlockRef.current.setColorAt(idx, i % 2 === 0 ? white : dark);
         idx++;
       }
-      // Main Driveway East Curb bordering Pedestrian Strip (X = 22.8, Z: 44.5..53.5 -> 10 blocks)
-      for (let i = 0; i < 10; i++) {
-        dummy.position.set(22.8, 0.09, 44.5 + i * 1.0);
+      // Main Driveway East Curb hugging Slim Planter Strip along East Wall (X = 28.45, Z: 38.5..54.5 -> 17 blocks)
+      for (let i = 0; i < 17; i++) {
+        dummy.position.set(28.45, 0.09, 38.5 + i * 1.0);
         dummy.rotation.set(0, Math.PI / 2, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
@@ -709,8 +722,8 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
     if (bollardRef.current) {
       let idx = 0;
       const sidewalkXs = [
-        -26, -23.5, -21, -18.5, -16, -13.5, -11, -8.5, -6, -3.5, -1, 1.5, 4.0, 6.5, 9.0,
-        26.0, 28.5, 31.0,
+        -26, -23.5, -21, -18.5, -16, -13.5, -11, -8.5, -6, -3.5, -1, 1.5, 4.0, 6.5, 9.0, 11.5, 13.8,
+        30.5,
       ];
       for (const bx of sidewalkXs) {
         dummy.position.set(bx, 0.45, 58.65);
@@ -827,9 +840,9 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       const coneCoords: Array<[number, number, number]> = [
         [-6.8, DROP_OFF_Y, 22.4],
         [6.8, DROP_OFF_Y, 22.4],
-        [8.2, 0, 28.4],
-        [15.4, 0, 28.4],
-        [15.9, 0, 48.2],
+        [22.2, 0, 28.4],
+        [22.2, 0, 38.2],
+        [20.2, 0, 48.2],
         [-11.8, 0, -21.0],
         [-2.2, 0, -21.0],
         [6.5, 0, -21.0],
@@ -935,9 +948,9 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <boxGeometry args={[57.3, 0.06, 56.0 - 27.5]} />
         <meshStandardMaterial map={pavingTex || undefined} color={pavingColor} roughness={0.84} />
       </mesh>
-      {/* Tidy Pedestrian Walkway & Planter Hedge Strip inside Straight East Wall behind Portal/Pylon (X: +23.0..+29.3) */}
-      <mesh position={[27.9, 0.16, 41.2]} receiveShadow>
-        <boxGeometry args={[2.6, 0.32, 26.2]} />
+      {/* Slim 0.9m Planter Curb Strip hugging Straight East Wall (X: +28.45..+29.35, Z: +27.5..+54.8) */}
+      <mesh position={[28.9, 0.16, 41.15]} receiveShadow>
+        <boxGeometry args={[0.9, 0.32, 27.3]} />
         <meshStandardMaterial color={grassGreen} roughness={0.92} />
       </mesh>
       {/* West Internal Conblock Corridor (X: -27.8..-17.5, Z: -20.5..+27.5, flat Y=0) */}
@@ -1239,17 +1252,23 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         )}
       </group>
 
-      {/* Main Entry/Exit Gate Driveway Corridor — STRAIGHT IN LINE WITH RAMP 1 & EAST CAR LOT (X: +10.0..+22.4) */}
-      <mesh position={[16.2, 0.016, 41.75]} receiveShadow>
-        <boxGeometry args={[12.4, 0.024, 28.5]} />
+      {/* Main Entry/Exit Gate Driveway Corridor — FLUSH RIGHT ALIGNED TO RAMP 1 & EAST CAR LOT (X: +15.2..+28.3) */}
+      <mesh position={[21.75, 0.016, 46.8]} receiveShadow>
+        <boxGeometry args={[13.1, 0.024, 18.4]} />
         <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
       </mesh>
-      <mesh position={[17.4, 0.012, 57.5]} receiveShadow>
-        <boxGeometry args={[14.8, 0.026, 3.0]} />
+      {/* East Side Connector Lane from Main Driveway up to Ramp 1 Base (X: +21.8..+28.3, Z: 37.6..42.0) */}
+      <mesh position={[25.05, 0.016, 39.8]} receiveShadow>
+        <boxGeometry args={[6.5, 0.024, 4.4]} />
         <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
       </mesh>
-      {/* Compact Front Parking Payment Booth beside West Edge of Main Driveway (X = 8.4, Z = 48.5) */}
-      <group position={[8.4, 0, 48.5]}>
+      {/* Gate Sidewalk Apron Crossing (X: +14.8..+28.0, Z: 56..59) */}
+      <mesh position={[21.4, 0.012, 57.5]} receiveShadow>
+        <boxGeometry args={[13.2, 0.026, 3.0]} />
+        <meshStandardMaterial map={localRoadTex || undefined} color={asphaltColor} roughness={0.82} />
+      </mesh>
+      {/* Compact Front Parking Payment Booth beside West Edge of Main Driveway (X = +14.2, Z = 49.0) */}
+      <group position={[14.2, 0, 49.0]}>
         <mesh position={[0, 1.05, 0]} castShadow>
           <boxGeometry args={[1.35, 2.1, 1.55]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.48} />
@@ -1263,9 +1282,12 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
           <meshStandardMaterial color="#93c5fd" metalness={0.6} roughness={0.14} transparent opacity={0.72} />
         </mesh>
       </group>
-      {/* 2 Tall Front Parking Lot Dual-Head LED Floodlight Masts */}
-      {[-12.0, 2.8].map((fx, fi) => (
-        <group key={`pflood-${fi}`} position={[fx, 0, 39.6]}>
+      {/* 2 Tall Front Parking Floodlight Masts placed cleanly on row centerlines (not blocking aisle!) */}
+      {[
+        [-8.5, 34.0],
+        [5.5, 45.1],
+      ].map(([fx, fz], fi) => (
+        <group key={`pflood-${fi}`} position={[fx, 0, fz]}>
           <mesh position={[0, 3.6, 0]}>
             <cylinderGeometry args={[0.07, 0.11, 7.2, 8]} />
             <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.35} />
@@ -1288,8 +1310,8 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       ))}
 
       {/* ==================== 3. ELEVATED DROP-OFF PODIUM (+1.80m), STAIRS #1 & #2, WHEELCHAIR RAMP & ALL 4 RAMPS ==================== */}
-      <mesh position={[-1.5, DROP_OFF_Y / 2, (plinthZ + 27.5) / 2]} castShadow receiveShadow>
-        <boxGeometry args={[49.4, DROP_OFF_Y, 27.5 - plinthZ]} />
+      <mesh position={[-1.8, DROP_OFF_Y / 2, (plinthZ + 27.5) / 2]} castShadow receiveShadow>
+        <boxGeometry args={[48.8, DROP_OFF_Y, 27.5 - plinthZ]} />
         <meshStandardMaterial color={retainingWallColor} roughness={0.78} />
       </mesh>
       {/* East Upper Connector Deck linking Top of Ramp 1 straight to Top of Ramp 4 (X: +22.6..+29.3, Z: +22.5..+27.5) */}
@@ -1330,16 +1352,16 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <meshStandardMaterial color={isDaylight ? "#2d5e32" : "#17321a"} roughness={0.9} />
       </mesh>
 
-      <mesh position={[7.575, DROP_OFF_Y + 0.06, 27.35]} castShadow receiveShadow>
-        <boxGeometry args={[18.15, 0.14, 0.56]} />
+      <mesh position={[10.55, DROP_OFF_Y + 0.06, 27.35]} castShadow receiveShadow>
+        <boxGeometry args={[24.1, 0.14, 0.56]} />
         <meshStandardMaterial color={isDaylight ? "#e2e8f0" : "#94a3b8"} roughness={0.68} />
       </mesh>
-      <mesh position={[7.575, DROP_OFF_Y + 0.16, 27.08]} receiveShadow>
-        <boxGeometry args={[17.85, 0.2, 0.72]} />
+      <mesh position={[10.55, DROP_OFF_Y + 0.16, 27.08]} receiveShadow>
+        <boxGeometry args={[23.8, 0.2, 0.72]} />
         <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#64748b"} roughness={0.76} />
       </mesh>
-      <mesh position={[7.575, DROP_OFF_Y + 0.29, 27.08]}>
-        <boxGeometry args={[17.4, 0.14, 0.52]} />
+      <mesh position={[10.55, DROP_OFF_Y + 0.29, 27.08]}>
+        <boxGeometry args={[23.3, 0.14, 0.52]} />
         <meshStandardMaterial color={isDaylight ? "#2d5e32" : "#17321a"} roughness={0.9} />
       </mesh>
       <mesh position={[11.6, 0.031, 29.7]}>
@@ -1433,8 +1455,8 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         ))}
       </group>
 
-      {/* RAMP 1: Tanjakan Kecil Menuju Area Drop (Front-East Ascent, X: +17.1..+22.5, Z: 38.0 -> 27.5) */}
-      <group position={[19.8, 0, 27.5]}>
+      {/* RAMP 1: Tanjakan Kecil Menuju Area Drop (Front-East collinear at X = 25.5, Z: 27.5..38.0) */}
+      <group position={[25.5, 0, 27.5]}>
         <mesh geometry={ramp1Geo} castShadow receiveShadow>
           <meshStandardMaterial color={concreteColor} roughness={0.84} />
         </mesh>
@@ -1493,8 +1515,8 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         </mesh>
       </group>
 
-      {/* RAMP 4: Turunan Menuju Masjid & Parkiran Mobil Sisi Kanan (East Descent, X: +23.3..+28.7, Z: 22.5 -> 13.0) */}
-      <group position={[26.0, 0, 22.5]} rotation={[0, Math.PI, 0]}>
+      {/* RAMP 4: Turunan Menuju Masjid & Parkiran Mobil Sisi Kanan (collinear at X = 25.5, Z: 13.0..22.5) */}
+      <group position={[25.5, 0, 22.5]} rotation={[0, Math.PI, 0]}>
         <mesh geometry={ramp4Geo} castShadow receiveShadow>
           <meshStandardMaterial color={concreteColor} roughness={0.84} />
         </mesh>
@@ -1533,9 +1555,9 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
 
       {/* Directional Painted Arrows on Lower Driveway, Drop-Off Loop & East Car Corridor */}
       {[
-        { pos: [13.0, 0.034, 46.0] as [number, number, number], rotY: Math.PI / 2 },
-        { pos: [18.8, 0.034, 46.0] as [number, number, number], rotY: -Math.PI / 2 },
-        { pos: [25.0, DROP_OFF_Y + 0.034, 24.8] as [number, number, number], rotY: 0 },
+        { pos: [17.6, 0.034, 47.0] as [number, number, number], rotY: Math.PI / 2 },
+        { pos: [23.2, 0.034, 47.0] as [number, number, number], rotY: -Math.PI / 2 },
+        { pos: [25.5, DROP_OFF_Y + 0.034, 24.8] as [number, number, number], rotY: Math.PI / 2 },
         { pos: [23.35, 0.034, 4.0] as [number, number, number], rotY: Math.PI / 2 },
         { pos: [3.0, DROP_OFF_Y + 0.034, 24.1] as [number, number, number], rotY: Math.PI },
         { pos: [-10.5, DROP_OFF_Y + 0.034, 24.1] as [number, number, number], rotY: Math.PI },
@@ -1624,20 +1646,20 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       </mesh>
 
       {/* ==================== 6. JL. GATOT SUBROTO SIDEWALK, JPO OVERPASS & MEDIAN HALTE TRANSJAKARTA ==================== */}
-      <mesh position={[-21.0, 0.04, 57.5]} receiveShadow>
-        <boxGeometry args={[62.0, 0.08, 3.0]} />
+      <mesh position={[-18.6, 0.04, 57.5]} receiveShadow>
+        <boxGeometry args={[66.8, 0.08, 3.0]} />
         <meshStandardMaterial color={sidewalkColor} roughness={0.76} />
       </mesh>
-      <mesh position={[46.4, 0.04, 57.5]} receiveShadow>
-        <boxGeometry args={[43.2, 0.08, 3.0]} />
+      <mesh position={[48.0, 0.04, 57.5]} receiveShadow>
+        <boxGeometry args={[40.0, 0.08, 3.0]} />
         <meshStandardMaterial color={sidewalkColor} roughness={0.76} />
       </mesh>
-      <mesh position={[-21.0, 0.085, 57.6]}>
-        <boxGeometry args={[61.4, 0.01, 0.42]} />
+      <mesh position={[-18.6, 0.085, 57.6]}>
+        <boxGeometry args={[66.2, 0.01, 0.42]} />
         <meshStandardMaterial color="#eab308" roughness={0.65} />
       </mesh>
-      <mesh position={[46.4, 0.085, 57.6]}>
-        <boxGeometry args={[42.6, 0.01, 0.42]} />
+      <mesh position={[48.0, 0.085, 57.6]}>
+        <boxGeometry args={[39.4, 0.01, 0.42]} />
         <meshStandardMaterial color="#eab308" roughness={0.65} />
       </mesh>
 

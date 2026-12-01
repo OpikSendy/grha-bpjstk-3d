@@ -282,7 +282,8 @@ function getGroundShadowGeometry(w: number, d: number): THREE.BufferGeometry {
 // ==================== STATIC LAYOUT CONSTANTS ====================
 const PARKING_ROWS_Z = [31.9, 36.1, 43.0, 47.2];
 const PARKING_ROW_ROT = [Math.PI, 0, Math.PI, 0];
-const PARKING_COLS_X = Array.from({ length: 10 }, (_, i) => -21.0 + i * 2.55);
+const UPPER_PARKING_COLS_X = Array.from({ length: 17 }, (_, i) => -21.0 + i * 2.55);
+const LOWER_PARKING_COLS_X = Array.from({ length: 14 }, (_, i) => -21.0 + i * 2.55);
 
 const CAR_PALETTE = [
   "#f1f5f9", "#94a3b8", "#334155", "#1e293b",
@@ -322,9 +323,10 @@ function buildParkedVehicles(): {
     all.push({ x, yBase, z, rotY, vType, typeIdx, colorHex });
   };
 
-  // 1. 40 Front Parking Plaza Vehicles
+  // 1. 62 Front Parking Plaza Vehicles (17×2 Upper Rows + 14×2 Lower Rows filling full lot width)
   for (let r = 0; r < PARKING_ROWS_Z.length; r++) {
-    for (let c = 0; c < PARKING_COLS_X.length; c++) {
+    const cols = r < 2 ? UPPER_PARKING_COLS_X : LOWER_PARKING_COLS_X;
+    for (let c = 0; c < cols.length; c++) {
       const hash = (r * 13 + c * 29) % 17;
       const jx = ((hash % 5) - 2) * 0.022;
       const jz = (((hash >> 2) % 3) - 1) * 0.025;
@@ -333,7 +335,7 @@ function buildParkedVehicles(): {
       const mod = (r * 5 + c * 7) % 10;
       const vType: VehicleType = mod < 4 ? 0 : mod < 8 ? 1 : 2;
       pushCar(
-        PARKING_COLS_X[c] + jx,
+        cols[c] + jx,
         0.02,
         PARKING_ROWS_Z[r] + jz,
         PARKING_ROW_ROT[r] + jRot,
@@ -351,8 +353,8 @@ function buildParkedVehicles(): {
     pushCar(19.65, 0.02, ez, Math.PI / 2, vType, col);
   });
 
-  // 3. East Car Corridor RIGHT Side (X = +27.0, directly against Straight East Wall X=+29.5): 8 Parked Cars
-  const eastRightZs = [12.5, 9.85, 7.2, 4.55, 1.9, -0.75, -3.4, -6.05];
+  // 3. East Car Corridor RIGHT Side (shifted 1.4m north clear of Ramp 4 foot at Z=13.0): 8 Parked Cars
+  const eastRightZs = [11.1, 8.55, 6.0, 3.45, 0.9, -1.65, -4.2, -6.75];
   eastRightZs.forEach((ez, i) => {
     const vType: VehicleType = i % 3 === 0 ? 2 : i % 3 === 1 ? 1 : 0;
     const col = i < 3 ? "#1e293b" : CAR_PALETTE[(i * 2 + 1) % CAR_PALETTE.length];
@@ -446,9 +448,10 @@ const BONSAI_SPECS: Array<[number, number, number, number]> = [
   [-16.0, PODIUM_Y + 0.3, 27.08, 0.96],
   [-11.6, PODIUM_Y + 0.3, 27.08, 1.06],
   [-7.8, PODIUM_Y + 0.3, 27.08, 0.94],
-  [4.8, PODIUM_Y + 0.3, 27.08, 1.04],
-  [11.0, PODIUM_Y + 0.3, 27.08, 1.18],
-  [14.8, PODIUM_Y + 0.3, 27.08, 1.12],
+  [3.8, PODIUM_Y + 0.3, 27.08, 1.02],
+  [9.6, PODIUM_Y + 0.3, 27.08, 1.12],
+  [15.2, PODIUM_Y + 0.3, 27.08, 1.18],
+  [20.2, PODIUM_Y + 0.3, 27.08, 1.1],
   [-25.2, 0.02, -24.2, 1.24],
   [-9.6, 0.02, -21.8, 1.08],
 ];
