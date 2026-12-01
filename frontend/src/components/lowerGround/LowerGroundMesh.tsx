@@ -172,14 +172,14 @@ export function LowerGroundMesh({ isDaylight, onSelectZone }: LowerGroundMeshPro
 
   const eastExitSignTex = useMemo(
     () =>
-      createSignTexture("PARKIR DINAS & DIREKSI ▶", {
+      createSignTexture("PARKIR MOBIL & LOADING ▶", {
         width: 512,
         height: 112,
         bg: "#14532d",
         fg: "#ffffff",
         border: "#86efac",
         fontSize: 30,
-        subText: "AKSES MESS SUPIR · SATPAM · OB",
+        subText: "PINTU AKSES MASJID · HIACE · MESS",
       }),
     [],
   );
@@ -725,7 +725,7 @@ export function LowerGroundMesh({ isDaylight, onSelectZone }: LowerGroundMeshPro
         )}
 
         {/* Double Service Exit Doors leading East (+X) to Operational/VIP Parking & North (-Z) to Rear Mess */}
-        <group position={[16.65, 0, -1.2]}>
+        <group position={[16.65, 0, 7.5]}>
           <mesh position={[0, 1.15, 0]}>
             <boxGeometry args={[0.08, 2.3, 2.1]} />
             <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.38} />

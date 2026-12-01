@@ -472,6 +472,59 @@ export function getMosqueCeilingWaveGeometry(
   return g;
 }
 
+export function getHiAceBodyGeometry(): THREE.BufferGeometry {
+  const key = "hiace_body_v1";
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const s = new THREE.Shape();
+  s.moveTo(-2.45, 0.32);
+  s.lineTo(2.45, 0.32);
+  s.lineTo(2.5, 0.68);
+  s.lineTo(2.38, 1.15);
+  s.lineTo(1.85, 1.24);
+  s.lineTo(-2.45, 1.26);
+  s.lineTo(-2.5, 0.64);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: 1.88,
+    bevelEnabled: true,
+    bevelThickness: 0.05,
+    bevelSize: 0.05,
+    bevelSegments: 2,
+  });
+  g.translate(0, 0, -0.94);
+  g.rotateY(-Math.PI / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
+export function getHiAceCabinGeometry(): THREE.BufferGeometry {
+  const key = "hiace_cabin_v1";
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const s = new THREE.Shape();
+  s.moveTo(-2.35, 1.22);
+  s.lineTo(1.82, 1.22);
+  s.lineTo(1.32, 2.22);
+  s.lineTo(-2.22, 2.22);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: 1.72,
+    bevelEnabled: true,
+    bevelThickness: 0.045,
+    bevelSize: 0.045,
+    bevelSegments: 2,
+  });
+  g.translate(0, 0, -0.86);
+  g.rotateY(-Math.PI / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
 export function getCachedTubeGeometry(
   key: string,
   points: Array<[number, number, number]>,

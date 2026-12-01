@@ -14,7 +14,6 @@ import {
 
 const FLOOR_HALF_X = TOWER_W / 2 - 0.55; // 16.45
 const FLOOR_HALF_Z = TOWER_D / 2 - 0.55; // 16.45
-const MOTOR_DECK_Y = 0.72;
 
 // Solid central lift/stair/service core footprint across LG, GF & L7
 const CORE_X_MIN = -5.0;
@@ -63,8 +62,13 @@ export function getExteriorGroundY(x: number, z: number): number {
     return DROP_OFF_Y + THREE.MathUtils.clamp(t, 0, 1) * (GROUND_Y - DROP_OFF_Y);
   }
 
-  // Elevated Drop-Off Podium Deck (Y = +1.80m)
-  if (x >= -22.5 && x <= 23.2 && z >= -20.0 && z <= 27.5) {
+  // Front Elevated Drop-Off Podium Deck only (X: -20.5..+23.2, Z: +17.4..+27.5; West & Rear are flat Y=0!)
+  if (x >= -20.5 && x <= 23.2 && z >= 17.4 && z <= 27.5) {
+    return DROP_OFF_Y;
+  }
+
+  // East Covered Service Bay beneath ACP bridge (X: +17.4..+23.2, Z: +12.0..+17.4)
+  if (x >= 17.4 && x <= 23.2 && z >= 12.0 && z <= 17.4) {
     return DROP_OFF_Y;
   }
 
@@ -78,29 +82,6 @@ export function getExteriorGroundY(x: number, z: number): number {
   if (x >= 16.6 && x <= 22.4 && z > 27.5 && z <= 38.5) {
     const t = 1 - (z - 27.5) / 11.0;
     return THREE.MathUtils.clamp(t, 0, 1) * DROP_OFF_Y;
-  }
-
-  // West descent concrete vehicle ramp (X: -25.6..-22.4, Z: 27.5..38.5)
-  if (x >= -25.6 && x <= -22.4 && z > 27.5 && z <= 38.5) {
-    const t = 1 - (z - 27.5) / 11.0;
-    return THREE.MathUtils.clamp(t, 0, 1) * DROP_OFF_Y;
-  }
-
-  // Raised Rear Motorcycle Parking Deck (X: -15.5..+7.5, Z: -27.6..-20.2 -> Y = +0.72m)
-  if (x >= -15.5 && x <= 7.5 && z >= -27.6 && z <= -20.2) {
-    return MOTOR_DECK_Y;
-  }
-
-  // West Concrete Ramp onto Rear Motorcycle Deck (X: -19.0..-15.5, Z: -27.4..-20.4)
-  if (x >= -19.0 && x < -15.5 && z >= -27.4 && z <= -20.4) {
-    const t = (x - -19.0) / 3.5;
-    return THREE.MathUtils.clamp(t, 0, 1) * MOTOR_DECK_Y;
-  }
-
-  // Rear Exterior Steel Staircase & Connector Bridge (X: -18.2..-14.8, Z: -35.8..-32.4)
-  if (x >= -18.2 && x <= -14.8 && z >= -35.8 && z <= -32.4) {
-    const t = (x - -18.2) / 3.4;
-    return THREE.MathUtils.clamp(t, 0, 1) * 1.1;
   }
 
   return 0;
