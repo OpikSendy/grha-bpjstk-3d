@@ -200,6 +200,270 @@ export function getHexagonalFrostedGlassTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
+/**
+ * Silver Aluminum Composite Panel (ACP) cladding texture with clean horizontal & vertical expansion joints.
+ * Pass repeatX/Y = 0.25 for world-unit ExtrudeGeometry (1 tile = 4m -> 4x4 1m panels),
+ * or custom counts for BoxGeometry faces.
+ */
+export function getAcpSilverCladdingTexture(
+  repeatX = 0.25,
+  repeatY = 0.25,
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = `acp_silver_cladding_v2_${repeatX}_${repeatY}`;
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(512, 512);
+  if (g) {
+    g.fillStyle = "#c9d0d7";
+    g.fillRect(0, 0, 512, 512);
+
+    const cols = 4;
+    const rows = 4;
+    const pw = 512 / cols;
+    const ph = 512 / rows;
+
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        const shadeDelta = (((r * 17 + col * 31) % 7) - 3) * 2.5;
+        const base = Math.round(202 + shadeDelta);
+        g.fillStyle = `rgb(${base}, ${base + 4}, ${base + 8})`;
+        g.fillRect(col * pw + 2, r * ph + 2, pw - 4, ph - 4);
+
+        // Subtle anodized top sheen highlight
+        g.fillStyle = "rgba(255, 255, 255, 0.14)";
+        g.fillRect(col * pw + 2, r * ph + 2, pw - 4, 6);
+      }
+    }
+
+    // Crisp recessed expansion joints
+    g.strokeStyle = "rgba(71, 85, 105, 0.45)";
+    g.lineWidth = 3;
+    for (let x = 0; x <= 512; x += pw) {
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x, 512);
+      g.stroke();
+    }
+    for (let y = 0; y <= 512; y += ph) {
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(512, y);
+      g.stroke();
+    }
+  }
+  return registerTex(key, c, repeatX, repeatY);
+}
+
+/**
+ * Reflective Aqua-Teal Curtain Wall Glazing Texture with interior depth illusion:
+ * - Daylight: soft sky/cloud reflection gradient, subtle office interior blinds & dark floor spandrels
+ * - Night: deep teal glass with deterministic warm illuminated office window bays
+ */
+export function getCurtainWallGlassTexture(
+  isDaylight: boolean,
+  floorRows = 4,
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = `curtain_wall_glass_v2_${isDaylight ? "day" : "night"}_${floorRows}`;
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(512, 512);
+  if (g) {
+    // Base reflective aqua-teal gradient
+    const grad = g.createLinearGradient(0, 0, 512, 512);
+    if (isDaylight) {
+      grad.addColorStop(0, "#38939a");
+      grad.addColorStop(0.45, "#2b7e86");
+      grad.addColorStop(1, "#1f616a");
+    } else {
+      grad.addColorStop(0, "#12343b");
+      grad.addColorStop(0.55, "#0c242a");
+      grad.addColorStop(1, "#08181d");
+    }
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 512, 512);
+
+    const cols = 12;
+    const rh = 512 / floorRows;
+    const cw = 512 / cols;
+
+    for (let r = 0; r < floorRows; r++) {
+      const ry = r * rh;
+      // Floor slab opaque spandrel band at bottom 22% of each floor
+      g.fillStyle = isDaylight ? "rgba(18, 52, 58, 0.62)" : "rgba(7, 18, 24, 0.88)";
+      g.fillRect(0, ry + rh * 0.78, 512, rh * 0.22);
+
+      // Subtle window pane variations & blinds / office lights
+      for (let col = 0; col < cols; col++) {
+        const hash = (r * 29 + col * 53 + floorRows * 11) % 17;
+        const px = col * cw + 3;
+        const py = ry + 4;
+        const pw = cw - 6;
+        const ph = rh * 0.72;
+
+        if (isDaylight) {
+          // Soft cloud reflection bands + faint half-drawn office roller blinds
+          if (hash <= 4) {
+            g.fillStyle = "rgba(186, 230, 253, 0.24)";
+            g.fillRect(px, py, pw, ph);
+          } else if (hash >= 13) {
+            g.fillStyle = "rgba(226, 232, 240, 0.16)";
+            g.fillRect(px, py, pw, ph * 0.42);
+          }
+        } else {
+          // Deterministic warm office lights at night
+          if (hash === 1 || hash === 5 || hash === 11 || hash === 14) {
+            g.fillStyle = hash === 5 ? "rgba(253, 224, 71, 0.42)" : "rgba(254, 243, 199, 0.34)";
+            g.fillRect(px, py + 4, pw, ph - 6);
+          }
+        }
+      }
+
+      // Thin horizontal transom highlight
+      g.fillStyle = isDaylight ? "rgba(203, 213, 225, 0.32)" : "rgba(51, 65, 85, 0.45)";
+      g.fillRect(0, ry, 512, 2);
+    }
+
+    // Diagonal daylight sky-cloud reflection sweep matching Street View glass
+    if (isDaylight) {
+      g.save();
+      g.globalAlpha = 0.22;
+      const cloudGrad = g.createLinearGradient(0, 60, 512, 420);
+      cloudGrad.addColorStop(0, "rgba(255,255,255,0)");
+      cloudGrad.addColorStop(0.35, "rgba(224,242,254,0.85)");
+      cloudGrad.addColorStop(0.55, "rgba(255,255,255,0.6)");
+      cloudGrad.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = cloudGrad;
+      g.beginPath();
+      g.moveTo(40, 0);
+      g.lineTo(310, 0);
+      g.lineTo(480, 512);
+      g.lineTo(180, 512);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
+
+    // Subtle vertical sub-mullion hairlines
+    g.strokeStyle = isDaylight ? "rgba(15, 45, 52, 0.34)" : "rgba(15, 23, 42, 0.65)";
+    g.lineWidth = 2;
+    for (let col = 1; col < cols; col++) {
+      const x = col * cw;
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x, 512);
+      g.stroke();
+    }
+  }
+  return registerTex(key, c, 1, 1);
+}
+
+/**
+ * Emissive window mask for night mode so only lit office bays glow softly.
+ */
+export function getCurtainWallNightEmissiveTexture(
+  floorRows = 4,
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = `curtain_wall_emissive_v2_${floorRows}`;
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(512, 512);
+  if (g) {
+    g.fillStyle = "#000000";
+    g.fillRect(0, 0, 512, 512);
+
+    const cols = 12;
+    const rh = 512 / floorRows;
+    const cw = 512 / cols;
+
+    for (let r = 0; r < floorRows; r++) {
+      for (let col = 0; col < cols; col++) {
+        const hash = (r * 29 + col * 53 + floorRows * 11) % 17;
+        if (hash === 1 || hash === 5 || hash === 11 || hash === 14) {
+          g.fillStyle = hash === 5 ? "#fde68a" : "#fef3c7";
+          g.fillRect(col * cw + 5, r * rh + 8, cw - 10, rh * 0.64);
+        }
+      }
+    }
+  }
+  return registerTex(key, c, 1, 1);
+}
+
+/**
+ * Authentic Grha BPJS Ketenagakerjaan Crown Spandrel Logo:
+ * Clean silver ACP background with BPJS circular emblem + dark-teal/emerald corporate typography
+ * (no dark green box background, matching Street View front & rear facades).
+ */
+export function getCrownLogoTexture(isDaylight = true): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = `crown_bpjs_silver_v2_${isDaylight ? "day" : "night"}`;
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(1024, 192);
+  if (g) {
+    // Clean silver ACP spandrel panel backdrop
+    g.fillStyle = isDaylight ? "#cbd2d9" : "#64748b";
+    g.fillRect(0, 0, 1024, 192);
+
+    // Subtle ACP panel vertical seam lines
+    g.strokeStyle = "rgba(71, 85, 105, 0.25)";
+    g.lineWidth = 2;
+    for (let x = 128; x < 1024; x += 128) {
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x, 192);
+      g.stroke();
+    }
+
+    // BPJS Ketenagakerjaan circular emblem (left of typography)
+    const ex = 236;
+    const ey = 96;
+    g.lineWidth = 14;
+    g.strokeStyle = "#15803d";
+    g.beginPath();
+    g.arc(ex, ey, 46, 0, Math.PI * 2);
+    g.stroke();
+
+    g.lineWidth = 10;
+    g.strokeStyle = "#eab308";
+    g.beginPath();
+    g.arc(ex, ey, 30, -Math.PI * 0.3, Math.PI * 0.85);
+    g.stroke();
+
+    g.lineWidth = 8;
+    g.strokeStyle = "#0284c7";
+    g.beginPath();
+    g.arc(ex, ey, 18, 0, Math.PI * 2);
+    g.stroke();
+
+    // Corporate typography
+    g.textAlign = "left";
+    g.textBaseline = "middle";
+    g.fillStyle = isDaylight ? "#0f4c5c" : "#f8fafc";
+    g.font = '800 58px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("BPJS", 306, 78);
+
+    g.fillStyle = isDaylight ? "#146c43" : "#86efac";
+    g.font = '700 44px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("Ketenagakerjaan", 468, 78);
+
+    g.fillStyle = isDaylight ? "#334155" : "#e2e8f0";
+    g.font = '600 22px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("GRHA BPJAMSOSTEK · KANTOR PUSAT", 308, 134);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
 export interface SignTextureOptions {
   width?: number;
   height?: number;

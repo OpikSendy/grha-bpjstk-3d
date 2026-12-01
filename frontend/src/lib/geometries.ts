@@ -139,6 +139,143 @@ export function getChamferedOctagonGeometry(
   return g;
 }
 
+/**
+ * Hollow 45-degree chamfered octagonal ring (for podium cornice belt & rooftop parapet).
+ * Sits from y=0 to y=height, centered in XZ.
+ */
+export function getChamferedRingGeometry(
+  width: number,
+  depth: number,
+  chamfer: number,
+  wallThick: number,
+  height: number,
+): THREE.BufferGeometry {
+  const key = `chamfer_ring|${width}|${depth}|${chamfer}|${wallThick}|${height}`;
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const hw = width / 2;
+  const hd = depth / 2;
+  const c = Math.min(chamfer, hw * 0.45, hd * 0.45);
+
+  const s = new THREE.Shape();
+  s.moveTo(-hw + c, -hd);
+  s.lineTo(hw - c, -hd);
+  s.lineTo(hw, -hd + c);
+  s.lineTo(hw, hd - c);
+  s.lineTo(hw - c, hd);
+  s.lineTo(-hw + c, hd);
+  s.lineTo(-hw, hd - c);
+  s.lineTo(-hw, -hd + c);
+  s.closePath();
+
+  const ihw = Math.max(0.5, hw - wallThick);
+  const ihd = Math.max(0.5, hd - wallThick);
+  const ic = Math.max(0.2, c - wallThick * 0.4142);
+
+  const hole = new THREE.Path();
+  hole.moveTo(-ihw + ic, -ihd);
+  hole.lineTo(-ihw, -ihd + ic);
+  hole.lineTo(-ihw, ihd - ic);
+  hole.lineTo(-ihw + ic, ihd);
+  hole.lineTo(ihw - ic, ihd);
+  hole.lineTo(ihw, ihd - ic);
+  hole.lineTo(ihw, -ihd + ic);
+  hole.lineTo(ihw - ic, -ihd);
+  hole.closePath();
+  s.holes.push(hole);
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: height,
+    bevelEnabled: false,
+  });
+  g.rotateX(-Math.PI / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
+/**
+ * Hollow L-shaped 45-degree chamfered ACP corner pier shell in the (+X, -Z) quadrant
+ * (rotate around Y by 0, -PI/2, PI, PI/2 to populate all 4 tower corners cleanly
+ * without intruding into Floor 7 interior corner toilets).
+ */
+export function getChamferedCornerShellGeometry(
+  halfOuter: number,
+  pierSpan: number,
+  chamfer: number,
+  wallThick: number,
+  height: number,
+): THREE.BufferGeometry {
+  const key = `corner_shell|${halfOuter}|${pierSpan}|${chamfer}|${wallThick}|${height}`;
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const H = halfOuter;
+  const S = halfOuter - pierSpan;
+  const C = halfOuter - chamfer;
+  const t = wallThick;
+  const diagInset = t * 0.4142;
+
+  const s = new THREE.Shape();
+  s.moveTo(S, H);
+  s.lineTo(S, H - t);
+  s.lineTo(C - diagInset, H - t);
+  s.lineTo(H - t, C - diagInset);
+  s.lineTo(H - t, S);
+  s.lineTo(H, S);
+  s.lineTo(H, C);
+  s.lineTo(C, H);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: height,
+    bevelEnabled: false,
+  });
+  g.rotateX(-Math.PI / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
+/**
+ * Recessed arched ACP crown fascia frame (South & North roof peaks):
+ * Creates the signature shallow-arch opening revealing the recessed aqua-teal glass & V-Truss.
+ * Local origin at bottom-center (y = 0..height), centered in X & Z.
+ */
+export function getRecessedCrownFrameGeometry(
+  spanW: number,
+  height: number,
+  jambW = 2.0,
+  springY = 2.35,
+  archRise = 1.25,
+  topCrownRise = 0.72,
+  depth = 0.46,
+): THREE.BufferGeometry {
+  const key = `crown_arch|${spanW}|${height}|${jambW}|${springY}|${archRise}|${topCrownRise}|${depth}`;
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const hw = spanW / 2;
+  const s = new THREE.Shape();
+  s.moveTo(-hw, 0);
+  s.lineTo(-hw, height);
+  s.quadraticCurveTo(0, height + topCrownRise, hw, height);
+  s.lineTo(hw, 0);
+  s.lineTo(hw - jambW, 0);
+  s.lineTo(hw - jambW, springY);
+  s.quadraticCurveTo(0, springY + archRise, -hw + jambW, springY);
+  s.lineTo(-hw + jambW, 0);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth,
+    bevelEnabled: false,
+    curveSegments: 24,
+  });
+  g.translate(0, 0, -depth / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
 export function getCachedTubeGeometry(
   key: string,
   points: Array<[number, number, number]>,
