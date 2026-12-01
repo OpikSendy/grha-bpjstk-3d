@@ -167,7 +167,54 @@ function getSkyscraperGlassTexture(
   return tex;
 }
 
-const PARKING_ROWS_Z = [32.0, 36.0, 43.2, 47.0];
+function getRibbonGlassTexture(
+  keySuffix: string,
+  spandrelHex: string,
+  glassHex: string,
+  litHex: string,
+  rows = 12,
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = `cbd_ribbon_${keySuffix}_${rows}`;
+  const hit = localTexCache.get(key);
+  if (hit) return hit;
+
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 512;
+  const g = c.getContext("2d");
+  if (g) {
+    g.fillStyle = spandrelHex;
+    g.fillRect(0, 0, 256, 512);
+    const rh = 512 / rows;
+    for (let r = 0; r < rows; r++) {
+      const y = r * rh;
+      // Continuous horizontal ribbon window band
+      g.fillStyle = glassHex;
+      g.fillRect(0, y + rh * 0.24, 256, rh * 0.58);
+
+      // Subtle vertical glazing seams & scattered lit bays
+      for (let col = 0; col < 8; col++) {
+        const hash = (r * 23 + col * 37) % 13;
+        if (hash <= 2) {
+          g.fillStyle = litHex;
+          g.fillRect(col * 32 + 2, y + rh * 0.28, 28, rh * 0.5);
+        }
+        g.fillStyle = "rgba(15, 23, 42, 0.35)";
+        g.fillRect(col * 32, y + rh * 0.24, 2, rh * 0.58);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  localTexCache.set(key, tex);
+  return tex;
+}
+
+const PARKING_ROWS_Z = [31.9, 36.1, 43.0, 47.2];
 const PARKING_COLS_X = Array.from({ length: 10 }, (_, i) => -21.0 + i * 2.55);
 const RAMP_LEN = 11.0;
 const RAMP_SLOPE_RAD = Math.atan2(PODIUM_Y - 0.04, RAMP_LEN);
@@ -213,6 +260,18 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         isDaylight ? "#cbd5e1" : "#334155",
         isDaylight ? "#475569" : "#1e293b",
         isDaylight ? "#64748b" : "#fef08a",
+      ),
+    [isDaylight],
+  );
+
+  const eastRibbonTex = useMemo(
+    () =>
+      getRibbonGlassTexture(
+        isDaylight ? "east_ribbon_day" : "east_ribbon_night",
+        isDaylight ? "#cbd5e1" : "#475569",
+        isDaylight ? "#2c5f78" : "#0f1e2e",
+        isDaylight ? "#6ba3be" : "#fde68a",
+        12,
       ),
     [isDaylight],
   );
@@ -368,7 +427,7 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
     // 2. Precast concrete wheel stops (40 front bays)
     if (wheelStopRef.current) {
       let idx = 0;
-      const stopZ = [33.55, 34.45, 44.65, 45.55];
+      const stopZ = [33.6, 34.4, 44.7, 45.5];
       for (let r = 0; r < 4; r++) {
         for (const cx of PARKING_COLS_X) {
           dummy.position.set(cx, 0.065, stopZ[r]);
@@ -1093,46 +1152,79 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       </group>
 
       {/* ==================== 8. JAKARTA CBD NEIGHBOR SKYLINE MASSES ==================== */}
-      <group position={[-54, 0, -28]}>
-        <mesh position={[0, 6.0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[14.5, 12.0, 21.0]} />
-          <meshStandardMaterial color={isDaylight ? "#334155" : "#0f172a"} roughness={0.5} />
+      {/* The Tower by Alam Sutera (West-NW Landmark: ~118m sleek blue-silver glass with slanted crown) */}
+      <group position={[-58, 0, -18]}>
+        {/* Sculpted Granite Podium Base */}
+        <mesh position={[0, 6.5, 0]} castShadow receiveShadow>
+          <boxGeometry args={[17.5, 13.0, 23.5]} />
+          <meshStandardMaterial color={isDaylight ? "#475569" : "#0f172a"} roughness={0.48} />
         </mesh>
-        <mesh position={[0, 44.0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[13.2, 88.0, 19.2]} />
+        {/* Main Tall Reflective Tower Shaft (112m) */}
+        <mesh position={[0, 56.0, 0]} castShadow receiveShadow>
+          <boxGeometry args={[15.8, 112.0, 21.0]} />
           <meshStandardMaterial
             map={theTowerTex || undefined}
-            color="#ffffff"
-            metalness={0.72}
-            roughness={0.22}
+            color={isDaylight ? "#dbeafe" : "#94a3b8"}
+            metalness={0.78}
+            roughness={0.18}
           />
         </mesh>
-        <mesh position={[0, 89.8, 0]}>
-          <boxGeometry args={[12.8, 3.6, 18.6]} />
-          <meshStandardMaterial color={isDaylight ? "#475569" : "#1e293b"} metalness={0.6} roughness={0.3} />
+        {/* Vertical Silver Architectural Corner Blades */}
+        {[-7.95, 7.95].map((fx, fi) => (
+          <mesh key={`ttfin-${fi}`} position={[fx, 58.0, 10.45]}>
+            <boxGeometry args={[0.45, 114.0, 0.45]} />
+            <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#475569"} metalness={0.6} roughness={0.28} />
+          </mesh>
+        ))}
+        {/* Signature Slanted / Stepped Crown Penthouse */}
+        <mesh position={[0, 115.2, -1.2]} rotation={[0.14, 0, 0]}>
+          <boxGeometry args={[14.8, 7.2, 18.4]} />
+          <meshStandardMaterial
+            color={isDaylight ? "#94a3b8" : "#1e293b"}
+            metalness={0.68}
+            roughness={0.24}
+          />
         </mesh>
       </group>
 
-      <group position={[52, 0, 12]}>
-        <mesh position={[0, 9.0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[21.0, 18.0, 24.0]} />
+      {/* East Neighbor Ribbon-Glass Office Tower with Cylindrical Glass Corner Drum (image_996634.jpg) */}
+      <group position={[52, 0, 2]}>
+        {/* White-Grey Louvered Lower Parking Podium (Y: 0..11m) */}
+        <mesh position={[0, 5.5, 0]} castShadow receiveShadow>
+          <boxGeometry args={[21.5, 11.0, 24.5]} />
+          <meshStandardMaterial color={isDaylight ? "#e2e8f0" : "#475569"} roughness={0.54} />
+        </mesh>
+        {/* Dark Horizontal Parking Podium Louver Bands */}
+        {[2.4, 5.2, 8.0].map((ly, li) => (
+          <mesh key={`eplv-${li}`} position={[-10.8, ly, 0]}>
+            <boxGeometry args={[0.12, 1.25, 21.5]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.78} />
+          </mesh>
+        ))}
+        {/* Main 11-Story Horizontal Ribbon-Glass Tower Body (Y: 11..47m) */}
+        <mesh position={[1.2, 29.0, 0]} castShadow receiveShadow>
+          <boxGeometry args={[18.8, 36.0, 21.8]} />
           <meshStandardMaterial
-            map={unileverTex || undefined}
-            color={isDaylight ? "#e2e8f0" : "#94a3b8"}
-            roughness={0.38}
+            map={eastRibbonTex || undefined}
+            color="#ffffff"
+            metalness={0.68}
+            roughness={0.2}
           />
         </mesh>
-        <mesh position={[1.5, 26.0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[17.0, 16.0, 20.0]} />
+        {/* Signature Full-Height Cylindrical Curved Glass Corner Drum facing Grha BPJSTK */}
+        <mesh position={[-8.2, 27.5, -9.8]} castShadow>
+          <cylinderGeometry args={[4.4, 4.4, 38.5, 20]} />
           <meshStandardMaterial
-            map={unileverTex || undefined}
-            color={isDaylight ? "#f1f5f9" : "#cbd5e1"}
-            roughness={0.34}
+            map={eastRibbonTex || undefined}
+            color="#ffffff"
+            metalness={0.74}
+            roughness={0.16}
           />
         </mesh>
-        <mesh position={[1.5, 34.8, 0]}>
-          <boxGeometry args={[14.0, 1.6, 17.0]} />
-          <meshStandardMaterial color="#64748b" roughness={0.6} />
+        {/* Stepped Rooftop Parapet & Mechanical Cap */}
+        <mesh position={[1.2, 48.0, 0]}>
+          <boxGeometry args={[16.2, 2.2, 18.8]} />
+          <meshStandardMaterial color={isDaylight ? "#cbd5e1" : "#334155"} roughness={0.48} />
         </mesh>
       </group>
 

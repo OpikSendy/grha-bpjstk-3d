@@ -3,64 +3,246 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import { PODIUM_Y } from "@/data/buildingConfig";
 
 export interface ExteriorInstancedAssetsProps {
   isDaylight: boolean;
   simulationActive: boolean;
 }
 
+type VehicleType = 0 | 1 | 2; // 0 = Sedan, 1 = MPV (Innova-style), 2 = SUV (Fortuner-style)
+
+interface VehicleMetrics {
+  wheelX: number;
+  wheelZ: number;
+  wheelY: number;
+  wheelScale: number;
+  headY: number;
+  tailY: number;
+  lightZ: number;
+  lightX: number;
+}
+
+const VEHICLE_METRICS: Record<VehicleType, VehicleMetrics> = {
+  0: {
+    wheelX: 0.78,
+    wheelZ: 1.12,
+    wheelY: 0.27,
+    wheelScale: 0.96,
+    headY: 0.52,
+    tailY: 0.62,
+    lightZ: 1.84,
+    lightX: 0.54,
+  },
+  1: {
+    wheelX: 0.83,
+    wheelZ: 1.2,
+    wheelY: 0.29,
+    wheelScale: 1.04,
+    headY: 0.6,
+    tailY: 0.74,
+    lightZ: 1.9,
+    lightX: 0.58,
+  },
+  2: {
+    wheelX: 0.87,
+    wheelZ: 1.22,
+    wheelY: 0.33,
+    wheelScale: 1.16,
+    headY: 0.72,
+    tailY: 0.84,
+    lightZ: 1.92,
+    lightX: 0.62,
+  },
+};
+
 const assetGeomCache = new Map<string, THREE.BufferGeometry>();
 
-function getCarBodyGeometry(): THREE.BufferGeometry {
-  const key = "sedan_body_v1";
+// ==================== CACHED EXTRUDED VEHICLE & ASSET GEOMETRIES ====================
+function getSedanBodyGeometry(): THREE.BufferGeometry {
+  const key = "sedan_body_v4";
   const hit = assetGeomCache.get(key);
   if (hit) return hit;
 
-  // Profile in (x = forward +Z after rotateY(-PI/2), y = height)
   const s = new THREE.Shape();
-  s.moveTo(-1.9, 0.24);
-  s.lineTo(1.9, 0.24);
-  s.lineTo(1.94, 0.48);
-  s.lineTo(1.76, 0.64);
-  s.lineTo(0.92, 0.84);
-  s.lineTo(-1.42, 0.86);
-  s.lineTo(-1.88, 0.78);
-  s.lineTo(-1.94, 0.46);
+  s.moveTo(-1.76, 0.24);
+  s.lineTo(1.76, 0.24);
+  s.lineTo(1.8, 0.48);
+  s.lineTo(1.64, 0.64);
+  s.lineTo(0.86, 0.83);
+  s.lineTo(-1.34, 0.85);
+  s.lineTo(-1.74, 0.76);
+  s.lineTo(-1.8, 0.46);
   s.closePath();
 
   const g = new THREE.ExtrudeGeometry(s, {
-    depth: 1.62,
+    depth: 1.56,
     bevelEnabled: true,
-    bevelThickness: 0.05,
-    bevelSize: 0.05,
+    bevelThickness: 0.045,
+    bevelSize: 0.045,
     bevelSegments: 2,
   });
-  g.translate(0, 0, -0.81);
+  g.translate(0, 0, -0.78);
   g.rotateY(-Math.PI / 2);
   assetGeomCache.set(key, g);
   return g;
 }
 
-function getCarCabinGeometry(): THREE.BufferGeometry {
-  const key = "sedan_cabin_v1";
+function getSedanCabinGeometry(): THREE.BufferGeometry {
+  const key = "sedan_cabin_v4";
   const hit = assetGeomCache.get(key);
   if (hit) return hit;
 
   const s = new THREE.Shape();
-  s.moveTo(-1.24, 0.83);
-  s.lineTo(0.86, 0.83);
-  s.lineTo(0.36, 1.36);
-  s.lineTo(-0.78, 1.36);
+  s.moveTo(-1.18, 0.82);
+  s.lineTo(0.8, 0.82);
+  s.lineTo(0.32, 1.34);
+  s.lineTo(-0.76, 1.34);
   s.closePath();
 
   const g = new THREE.ExtrudeGeometry(s, {
-    depth: 1.32,
+    depth: 1.28,
     bevelEnabled: true,
     bevelThickness: 0.04,
     bevelSize: 0.04,
     bevelSegments: 2,
   });
-  g.translate(0, 0, -0.66);
+  g.translate(0, 0, -0.64);
+  g.rotateY(-Math.PI / 2);
+  assetGeomCache.set(key, g);
+  return g;
+}
+
+function getMpvBodyGeometry(): THREE.BufferGeometry {
+  const key = "mpv_body_v4";
+  const hit = assetGeomCache.get(key);
+  if (hit) return hit;
+
+  const s = new THREE.Shape();
+  s.moveTo(-1.82, 0.28);
+  s.lineTo(1.82, 0.28);
+  s.lineTo(1.86, 0.56);
+  s.lineTo(1.68, 0.76);
+  s.lineTo(0.96, 0.9);
+  s.lineTo(-1.82, 0.92);
+  s.lineTo(-1.86, 0.52);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: 1.66,
+    bevelEnabled: true,
+    bevelThickness: 0.045,
+    bevelSize: 0.045,
+    bevelSegments: 2,
+  });
+  g.translate(0, 0, -0.83);
+  g.rotateY(-Math.PI / 2);
+  assetGeomCache.set(key, g);
+  return g;
+}
+
+function getMpvCabinGeometry(): THREE.BufferGeometry {
+  const key = "mpv_cabin_v4";
+  const hit = assetGeomCache.get(key);
+  if (hit) return hit;
+
+  const s = new THREE.Shape();
+  s.moveTo(-1.74, 0.89);
+  s.lineTo(0.92, 0.89);
+  s.lineTo(0.36, 1.62);
+  s.lineTo(-1.54, 1.62);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: 1.44,
+    bevelEnabled: true,
+    bevelThickness: 0.04,
+    bevelSize: 0.04,
+    bevelSegments: 2,
+  });
+  g.translate(0, 0, -0.72);
+  g.rotateY(-Math.PI / 2);
+  assetGeomCache.set(key, g);
+  return g;
+}
+
+function getSuvBodyGeometry(): THREE.BufferGeometry {
+  const key = "suv_body_v4";
+  const hit = assetGeomCache.get(key);
+  if (hit) return hit;
+
+  const s = new THREE.Shape();
+  s.moveTo(-1.84, 0.36);
+  s.lineTo(1.84, 0.36);
+  s.lineTo(1.88, 0.66);
+  s.lineTo(1.76, 0.94);
+  s.lineTo(0.86, 1.0);
+  s.lineTo(-1.84, 1.0);
+  s.lineTo(-1.88, 0.62);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: 1.74,
+    bevelEnabled: true,
+    bevelThickness: 0.05,
+    bevelSize: 0.05,
+    bevelSegments: 2,
+  });
+  g.translate(0, 0, -0.87);
+  g.rotateY(-Math.PI / 2);
+  assetGeomCache.set(key, g);
+  return g;
+}
+
+function getSuvCabinGeometry(): THREE.BufferGeometry {
+  const key = "suv_cabin_v4";
+  const hit = assetGeomCache.get(key);
+  if (hit) return hit;
+
+  const s = new THREE.Shape();
+  s.moveTo(-1.68, 0.98);
+  s.lineTo(0.82, 0.98);
+  s.lineTo(0.36, 1.76);
+  s.lineTo(-1.42, 1.76);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: 1.5,
+    bevelEnabled: true,
+    bevelThickness: 0.045,
+    bevelSize: 0.045,
+    bevelSegments: 2,
+  });
+  g.translate(0, 0, -0.75);
+  g.rotateY(-Math.PI / 2);
+  assetGeomCache.set(key, g);
+  return g;
+}
+
+function getMotorBodyGeometry(): THREE.BufferGeometry {
+  const key = "scooter_body_v4";
+  const hit = assetGeomCache.get(key);
+  if (hit) return hit;
+
+  // Indonesian commuter scooter silhouette (front at +x -> +Z after rotateY)
+  const s = new THREE.Shape();
+  s.moveTo(-0.82, 0.34);
+  s.lineTo(0.76, 0.34);
+  s.lineTo(0.84, 0.88);
+  s.lineTo(0.54, 1.02);
+  s.lineTo(0.32, 0.62);
+  s.lineTo(-0.18, 0.64);
+  s.lineTo(-0.78, 0.78);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: 0.44,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.03,
+    bevelSegments: 1,
+  });
+  g.translate(0, 0, -0.22);
   g.rotateY(-Math.PI / 2);
   assetGeomCache.set(key, g);
   return g;
@@ -125,8 +307,7 @@ function getGroundShadowGeometry(w: number, d: number): THREE.BufferGeometry {
 }
 
 // ==================== STATIC LAYOUT CONSTANTS ====================
-const PARKED_COUNT = 40;
-const PARKING_ROWS_Z = [32.0, 36.0, 43.2, 47.0];
+const PARKING_ROWS_Z = [31.9, 36.1, 43.0, 47.2];
 const PARKING_ROW_ROT = [Math.PI, 0, Math.PI, 0];
 const PARKING_COLS_X = Array.from({ length: 10 }, (_, i) => -21.0 + i * 2.55);
 
@@ -134,7 +315,7 @@ const CAR_PALETTE = [
   "#f1f5f9", // Pearl White
   "#94a3b8", // Metallic Silver
   "#334155", // Gunmetal Grey
-  "#1e293b", // Obsidian
+  "#1e293b", // Obsidian Black
   "#1e3a8a", // Deep Navy
   "#7f1d1d", // Burgundy
   "#cbd5b8", // Warm Champagne
@@ -142,49 +323,173 @@ const CAR_PALETTE = [
   "#3b5978", // Steel Blue
 ];
 
-// 36 verified non-overlapping tropical shade trees
+const MOTOR_PALETTE = [
+  "#18181b", // Matte Black
+  "#f8fafc", // Pearl White
+  "#991b1b", // Crimson Red
+  "#1e3a8a", // Navy Blue
+  "#475569", // Matte Grey
+  "#065f46", // Matte Green
+];
+
+interface ParkedVehicleSpec {
+  x: number;
+  z: number;
+  rotY: number;
+  vType: VehicleType;
+  typeIdx: number;
+  colorHex: string;
+}
+
+function buildParkedVehicles(): {
+  all: ParkedVehicleSpec[];
+  counts: [number, number, number];
+} {
+  const all: ParkedVehicleSpec[] = [];
+  const counts: [number, number, number] = [0, 0, 0];
+
+  // 40 Front Parking Plaza Vehicles (deterministic Sedan / MPV / SUV mix)
+  for (let r = 0; r < PARKING_ROWS_Z.length; r++) {
+    for (let c = 0; c < PARKING_COLS_X.length; c++) {
+      const hash = (r * 13 + c * 29) % 17;
+      const jx = ((hash % 5) - 2) * 0.022;
+      const jz = (((hash >> 2) % 3) - 1) * 0.025;
+      const jRot = ((hash % 7) - 3) * 0.008;
+
+      const mod = (r * 5 + c * 7) % 10;
+      const vType: VehicleType = mod < 4 ? 0 : mod < 8 ? 1 : 2;
+      const typeIdx = counts[vType]++;
+
+      all.push({
+        x: PARKING_COLS_X[c] + jx,
+        z: PARKING_ROWS_Z[r] + jz,
+        rotY: PARKING_ROW_ROT[r] + jRot,
+        vType,
+        typeIdx,
+        colorHex: CAR_PALETTE[(r * 7 + c * 3) % CAR_PALETTE.length],
+      });
+    }
+  }
+
+  // 6 Rear Paving Service Yard Parked Vehicles (Z = -31.0, matching Phase 1 rear stalls)
+  for (let b = 0; b < 6; b++) {
+    const vType: VehicleType = b % 3 === 0 ? 1 : b % 3 === 1 ? 2 : 0;
+    const typeIdx = counts[vType]++;
+    all.push({
+      x: -14.725 + b * 2.55,
+      z: -31.0,
+      rotY: 0,
+      vType,
+      typeIdx,
+      colorHex: CAR_PALETTE[(b * 4 + 1) % CAR_PALETTE.length],
+    });
+  }
+
+  return { all, counts };
+}
+
+// 35 Rear Parked Motorcycles in Rear Motor Zone (X: -14..+6, Z: -26.5..-21.8)
+interface MotorSpec {
+  x: number;
+  z: number;
+  rotY: number;
+  colorHex: string;
+}
+
+const MOTOR_SPECS: MotorSpec[] = (() => {
+  const list: MotorSpec[] = [];
+  // North Row: 18 bikes
+  for (let i = 0; i < 18; i++) {
+    list.push({
+      x: -13.1 + i * 1.07,
+      z: -25.35,
+      rotY: ((i % 3) - 1) * 0.06,
+      colorHex: MOTOR_PALETTE[i % MOTOR_PALETTE.length],
+    });
+  }
+  // South Row: 17 bikes
+  for (let i = 0; i < 17; i++) {
+    list.push({
+      x: -12.75 + i * 1.1,
+      z: -22.95,
+      rotY: Math.PI + ((i % 3) - 1) * 0.06,
+      colorHex: MOTOR_PALETTE[(i * 2 + 1) % MOTOR_PALETTE.length],
+    });
+  }
+  return list;
+})();
+const MOTOR_COUNT = MOTOR_SPECS.length; // 35
+
+// 42 Verified Non-Overlapping Organic Tropical Shade Trees (Angsana / Ketapang)
 const TREE_COORDS: Array<[number, number, number]> = [
   // Jl. Gatot Subroto sidewalk (12)
-  [-47.5, 57.3, 1.08],
-  [-38.5, 57.3, 0.96],
-  [-24.5, 57.3, 1.05],
-  [-19.5, 57.3, 0.95],
-  [21.5, 57.3, 1.02],
-  [27.5, 57.3, 1.12],
-  [34.0, 57.3, 0.98],
-  [41.5, 57.3, 1.06],
-  [49.0, 57.3, 0.94],
-  [56.5, 57.3, 1.04],
-  [-25.5, 51.5, 1.0],
-  [24.5, 51.5, 1.05],
-  // Jl. Komp. Polri & canal banks (14)
-  [-26.5, 44.0, 1.1],
-  [-26.5, 34.0, 0.98],
-  [-26.5, 24.0, 1.08],
-  [-26.5, 12.0, 1.02],
-  [-26.5, 2.0, 1.14],
-  [-26.5, -8.0, 0.96],
-  [-26.5, -18.0, 1.06],
-  [-35.3, 44.0, 1.04],
-  [-35.3, 32.0, 0.95],
-  [-35.3, 20.0, 1.1],
-  [-35.3, 4.0, 1.0],
-  [-35.3, -8.0, 1.08],
-  [-35.3, -20.0, 0.96],
-  [-35.3, -32.0, 1.05],
-  // Northwest & Campus perimeter dense grove (10)
-  [-23.5, -22.0, 1.2],
-  [-19.5, -23.0, 1.12],
-  [-24.5, -17.0, 1.15],
-  [-20.5, -18.5, 1.05],
-  [-23.0, -12.0, 1.18],
-  [-22.5, -4.0, 1.08],
-  [24.5, -22.0, 1.06],
-  [20.0, -22.5, 0.98],
-  [25.0, -14.5, 1.1],
-  [25.5, 18.5, 1.0],
+  [-47.5, 57.3, 1.12],
+  [-38.5, 57.3, 0.98],
+  [-24.5, 57.3, 1.08],
+  [-19.5, 57.3, 0.96],
+  [21.8, 57.3, 1.06],
+  [27.5, 57.3, 1.14],
+  [36.5, 57.3, 1.0],
+  [43.0, 57.3, 1.08],
+  [50.0, 57.3, 0.96],
+  [57.0, 57.3, 1.04],
+  [-25.5, 51.5, 1.02],
+  [24.5, 51.5, 1.08],
+  // Jl. Komp. Polri & Canal Banks (16 — aligned clear of 5 blue tarp stalls)
+  [-26.5, 44.0, 1.14],
+  [-26.5, 34.0, 1.02],
+  [-26.5, 24.0, 1.12],
+  [-26.5, 12.0, 1.08],
+  [-26.5, 2.0, 1.16],
+  [-26.5, -8.0, 1.02],
+  [-26.5, -13.0, 1.08],
+  [-35.3, 44.0, 1.08],
+  [-35.3, 34.0, 1.02],
+  [-35.3, 24.0, 1.14],
+  [-35.3, 14.0, 1.06],
+  [-35.3, -1.0, 1.12],
+  [-35.3, -9.5, 1.04],
+  [-35.3, -27.5, 1.1],
+  [-46.8, 18.0, 1.16],
+  [-46.8, -6.0, 1.12],
+  // Rear Jl. Komp. Polri & Campus Perimeter Grove (14)
+  [-23.5, -35.6, 1.15],
+  [-11.0, -35.6, 1.1],
+  [2.5, -35.6, 1.14],
+  [14.5, -35.6, 1.06],
+  [24.5, -35.6, 1.12],
+  [-24.2, -16.8, 1.14],
+  [-23.2, -10.5, 1.1],
+  [-23.0, -3.0, 1.08],
+  [24.5, -24.0, 1.08],
+  [19.5, -24.5, 1.0],
+  [25.2, -14.5, 1.1],
+  [26.2, 22.0, 1.06],
+  [26.2, 34.0, 1.12],
+  [26.2, 44.0, 1.04],
 ];
-const TREE_COUNT = TREE_COORDS.length; // 36
+const TREE_COUNT = TREE_COORDS.length; // 42
+
+// 6 Sculpted Multi-Tier Cloud-Pruned Bonsais along Elevated Podium Retaining Planter (image_995752.jpg)
+const BONSAI_SPECS: Array<[number, number, number]> = [
+  [-15.2, 27.08, 0.95],
+  [-9.0, 27.08, 1.05],
+  [-2.6, 27.08, 0.92],
+  [6.2, 27.08, 1.04],
+  [11.4, 27.08, 1.18],
+  [14.8, 27.08, 1.12],
+];
+const BONSAI_COUNT = BONSAI_SPECS.length; // 6
+
+// 5 Canal-Side Blue Tarp Stalls (Gerobak Tenda Biru along Jl. Komp. Polri east edge, image_995b4d.jpg)
+const STALL_COORDS: Array<[number, number]> = [
+  [-36.5, -14.0],
+  [-36.5, -5.0],
+  [-36.5, 2.5],
+  [-36.5, 10.0],
+  [-36.5, 17.5],
+];
+const STALL_COUNT = STALL_COORDS.length; // 5
 
 interface TrafficSpec {
   initX: number;
@@ -192,27 +497,42 @@ interface TrafficSpec {
   dir: 1 | -1;
   speed: number;
   colorIdx: number;
+  vType: VehicleType;
+  typeIdx: number;
 }
 
-const TRAFFIC_CAR_SPECS: TrafficSpec[] = [
+const RAW_TRAFFIC_SPECS: Array<{
+  initX: number;
+  z: number;
+  dir: 1 | -1;
+  speed: number;
+  colorIdx: number;
+  vType: VehicleType;
+}> = [
   // Jl. Gatot Subroto arterial lane (Z = +63, westbound -X)
-  { initX: -85, z: 63.0, dir: -1, speed: 13.5, colorIdx: 0 },
-  { initX: -38, z: 63.0, dir: -1, speed: 13.5, colorIdx: 2 },
-  { initX: 12, z: 63.0, dir: -1, speed: 13.5, colorIdx: 4 },
-  { initX: 56, z: 63.0, dir: -1, speed: 13.5, colorIdx: 1 },
-  { initX: 98, z: 63.0, dir: -1, speed: 13.5, colorIdx: 6 },
+  { initX: -85, z: 63.0, dir: -1, speed: 13.5, colorIdx: 0, vType: 1 },
+  { initX: -38, z: 63.0, dir: -1, speed: 13.5, colorIdx: 2, vType: 0 },
+  { initX: 12, z: 63.0, dir: -1, speed: 13.5, colorIdx: 4, vType: 2 },
+  { initX: 56, z: 63.0, dir: -1, speed: 13.5, colorIdx: 1, vType: 1 },
+  { initX: 98, z: 63.0, dir: -1, speed: 13.5, colorIdx: 6, vType: 0 },
   // Tol Dalam Kota westbound (Z = +79, -X)
-  { initX: -94, z: 79.0, dir: -1, speed: 20.5, colorIdx: 3 },
-  { initX: -48, z: 79.0, dir: -1, speed: 20.5, colorIdx: 0 },
-  { initX: -2, z: 79.0, dir: -1, speed: 20.5, colorIdx: 5 },
-  { initX: 44, z: 79.0, dir: -1, speed: 20.5, colorIdx: 1 },
-  { initX: 90, z: 79.0, dir: -1, speed: 20.5, colorIdx: 8 },
+  { initX: -94, z: 79.0, dir: -1, speed: 20.5, colorIdx: 3, vType: 2 },
+  { initX: -48, z: 79.0, dir: -1, speed: 20.5, colorIdx: 0, vType: 1 },
+  { initX: -2, z: 79.0, dir: -1, speed: 20.5, colorIdx: 5, vType: 0 },
+  { initX: 44, z: 79.0, dir: -1, speed: 20.5, colorIdx: 1, vType: 1 },
+  { initX: 90, z: 79.0, dir: -1, speed: 20.5, colorIdx: 8, vType: 0 },
   // Tol Dalam Kota eastbound (Z = +88, +X)
-  { initX: -82, z: 88.0, dir: 1, speed: 22.0, colorIdx: 1 },
-  { initX: -26, z: 88.0, dir: 1, speed: 22.0, colorIdx: 0 },
-  { initX: 30, z: 88.0, dir: 1, speed: 22.0, colorIdx: 2 },
-  { initX: 84, z: 88.0, dir: 1, speed: 22.0, colorIdx: 4 },
+  { initX: -82, z: 88.0, dir: 1, speed: 22.0, colorIdx: 1, vType: 0 },
+  { initX: -26, z: 88.0, dir: 1, speed: 22.0, colorIdx: 0, vType: 2 },
+  { initX: 30, z: 88.0, dir: 1, speed: 22.0, colorIdx: 2, vType: 1 },
+  { initX: 84, z: 88.0, dir: 1, speed: 22.0, colorIdx: 4, vType: 0 },
 ];
+
+const TRAFFIC_TYPE_COUNTS: [number, number, number] = [0, 0, 0];
+const TRAFFIC_CAR_SPECS: TrafficSpec[] = RAW_TRAFFIC_SPECS.map((s) => ({
+  ...s,
+  typeIdx: TRAFFIC_TYPE_COUNTS[s.vType]++,
+}));
 const TRAFFIC_CAR_COUNT = TRAFFIC_CAR_SPECS.length; // 14
 
 const BUS_SPECS: Array<{ initX: number; z: number; dir: 1 | -1; speed: number }> = [
@@ -221,13 +541,6 @@ const BUS_SPECS: Array<{ initX: number; z: number; dir: 1 | -1; speed: number }>
 ];
 const BUS_COUNT = BUS_SPECS.length; // 2
 const TRAFFIC_WRAP_HALF = 112;
-
-const WHEEL_OFFSETS: Array<[number, number]> = [
-  [-0.8, 1.18],
-  [0.8, 1.18],
-  [-0.8, -1.18],
-  [0.8, -1.18],
-];
 
 const BUS_WHEEL_OFFSETS: Array<[number, number]> = [
   [-1.16, 3.6],
@@ -238,11 +551,13 @@ const BUS_WHEEL_OFFSETS: Array<[number, number]> = [
   [1.16, -3.9],
 ];
 
-// Pre-allocated scratch helpers for zero-allocation useFrame
+// Pre-allocated scratch helper for zero-allocation useFrame
 const _dummy = new THREE.Object3D();
 
-function writeCarInstanceAt(
-  i: number,
+function writeVehicleInstanceAt(
+  globalIdx: number,
+  typeLocalIdx: number,
+  vType: VehicleType,
   x: number,
   yBase: number,
   z: number,
@@ -254,6 +569,7 @@ function writeCarInstanceAt(
   tailMesh: THREE.InstancedMesh | null,
   shadowMesh: THREE.InstancedMesh | null,
 ): void {
+  const m = VEHICLE_METRICS[vType];
   const sinY = Math.sin(rotY);
   const cosY = Math.cos(rotY);
 
@@ -262,59 +578,65 @@ function writeCarInstanceAt(
     _dummy.rotation.set(0, rotY, 0);
     _dummy.scale.set(1, 1, 1);
     _dummy.updateMatrix();
-    bodyMesh.setMatrixAt(i, _dummy.matrix);
+    bodyMesh.setMatrixAt(typeLocalIdx, _dummy.matrix);
   }
   if (cabinMesh) {
     _dummy.position.set(x, yBase, z);
     _dummy.rotation.set(0, rotY, 0);
     _dummy.scale.set(1, 1, 1);
     _dummy.updateMatrix();
-    cabinMesh.setMatrixAt(i, _dummy.matrix);
+    cabinMesh.setMatrixAt(typeLocalIdx, _dummy.matrix);
   }
   if (shadowMesh) {
     _dummy.position.set(x, yBase + 0.009, z);
     _dummy.rotation.set(0, rotY, 0);
-    _dummy.scale.set(1, 1, 1);
+    _dummy.scale.set(vType === 2 ? 1.08 : 1.0, 1, 1);
     _dummy.updateMatrix();
-    shadowMesh.setMatrixAt(i, _dummy.matrix);
+    shadowMesh.setMatrixAt(globalIdx, _dummy.matrix);
   }
   if (wheelMesh) {
+    const wheelOffsets: Array<[number, number]> = [
+      [-m.wheelX, m.wheelZ],
+      [m.wheelX, m.wheelZ],
+      [-m.wheelX, -m.wheelZ],
+      [m.wheelX, -m.wheelZ],
+    ];
     for (let w = 0; w < 4; w++) {
-      const lx = WHEEL_OFFSETS[w][0];
-      const lz = WHEEL_OFFSETS[w][1];
+      const lx = wheelOffsets[w][0];
+      const lz = wheelOffsets[w][1];
       const wx = x + lx * cosY + lz * sinY;
       const wz = z - lx * sinY + lz * cosY;
-      _dummy.position.set(wx, yBase + 0.28, wz);
+      _dummy.position.set(wx, yBase + m.wheelY, wz);
       _dummy.rotation.set(0, rotY, 0);
-      _dummy.scale.set(1, 1, 1);
+      _dummy.scale.set(m.wheelScale, m.wheelScale, m.wheelScale);
       _dummy.updateMatrix();
-      wheelMesh.setMatrixAt(i * 4 + w, _dummy.matrix);
+      wheelMesh.setMatrixAt(globalIdx * 4 + w, _dummy.matrix);
     }
   }
   if (headMesh) {
     for (let side = 0; side < 2; side++) {
-      const lx = side === 0 ? -0.56 : 0.56;
-      const lz = 1.98;
+      const lx = side === 0 ? -m.lightX : m.lightX;
+      const lz = m.lightZ;
       const hx = x + lx * cosY + lz * sinY;
       const hz = z - lx * sinY + lz * cosY;
-      _dummy.position.set(hx, yBase + 0.52, hz);
+      _dummy.position.set(hx, yBase + m.headY, hz);
       _dummy.rotation.set(0, rotY, 0);
       _dummy.scale.set(1, 1, 1);
       _dummy.updateMatrix();
-      headMesh.setMatrixAt(i * 2 + side, _dummy.matrix);
+      headMesh.setMatrixAt(globalIdx * 2 + side, _dummy.matrix);
     }
   }
   if (tailMesh) {
     for (let side = 0; side < 2; side++) {
-      const lx = side === 0 ? -0.58 : 0.58;
-      const lz = -1.98;
+      const lx = side === 0 ? -m.lightX : m.lightX;
+      const lz = -m.lightZ;
       const tx = x + lx * cosY + lz * sinY;
       const tz = z - lx * sinY + lz * cosY;
-      _dummy.position.set(tx, yBase + 0.62, tz);
+      _dummy.position.set(tx, yBase + m.tailY, tz);
       _dummy.rotation.set(0, rotY, 0);
       _dummy.scale.set(1, 1, 1);
       _dummy.updateMatrix();
-      tailMesh.setMatrixAt(i * 2 + side, _dummy.matrix);
+      tailMesh.setMatrixAt(globalIdx * 2 + side, _dummy.matrix);
     }
   }
 }
@@ -393,17 +715,30 @@ function writeBusInstanceAt(
 }
 
 /**
- * GPU-Instanced 40 Parked Cars, 36 Tropical Shade Trees, and Live Jl. Gatot Subroto /
- * Tol Dalam Kota Traffic Simulation (14 streamlined cars + 2 TransJakarta buses).
+ * Phase 4 GPU-Instanced Exterior Assets:
+ * - 46 Parked Cars (40 Front + 6 Rear) across 3 silhouettes: Sedan, MPV (Innova-style), SUV (Fortuner-style)
+ * - 35 Parked Motorcycles in Rear Motor Bay
+ * - 42 Organic Multi-Cluster Tropical Shade Trees + 6 Sculpted Podium Bonsais
+ * - 5 Canal-Side Blue Tarp Stalls (Gerobak Tenda Biru along Jl. Komp. Polri)
+ * - Live Jl. Gatot Subroto & Tol Dalam Kota Traffic (14 mixed Sedan/MPV/SUV + 2 TransJakarta buses)
  */
 export function ExteriorInstancedAssets({
   isDaylight,
   simulationActive,
 }: ExteriorInstancedAssetsProps) {
-  const carBodyGeo = useMemo(() => getCarBodyGeometry(), []);
-  const carCabinGeo = useMemo(() => getCarCabinGeometry(), []);
+  const parkedData = useMemo(() => buildParkedVehicles(), []);
+  const parkedTotal = parkedData.all.length; // 46
+
+  // Cached vehicle geometries
+  const sedanBodyGeo = useMemo(() => getSedanBodyGeometry(), []);
+  const sedanCabinGeo = useMemo(() => getSedanCabinGeometry(), []);
+  const mpvBodyGeo = useMemo(() => getMpvBodyGeometry(), []);
+  const mpvCabinGeo = useMemo(() => getMpvCabinGeometry(), []);
+  const suvBodyGeo = useMemo(() => getSuvBodyGeometry(), []);
+  const suvCabinGeo = useMemo(() => getSuvCabinGeometry(), []);
+  const motorBodyGeo = useMemo(() => getMotorBodyGeometry(), []);
   const carWheelGeo = useMemo(() => getCarWheelGeometry(), []);
-  const carShadowGeo = useMemo(() => getGroundShadowGeometry(2.15, 4.15), []);
+  const carShadowGeo = useMemo(() => getGroundShadowGeometry(2.05, 3.95), []);
 
   const busLowerGeo = useMemo(
     () => getBusBodyPartGeometry("tj_bus_lower_v1", 11.1, 0.98, 2.46, 0.36, 0.08),
@@ -419,28 +754,51 @@ export function ExteriorInstancedAssets({
   );
   const busShadowGeo = useMemo(() => getGroundShadowGeometry(2.9, 11.8), []);
 
-  // 40 Parked Cars (6 InstancedMeshes)
-  const parkedBodyRef = useRef<THREE.InstancedMesh>(null);
-  const parkedCabinRef = useRef<THREE.InstancedMesh>(null);
+  // 46 Parked Cars: 3 Body/Cabin pairs + shared Wheels/Lights/Shadows
+  const parkedSedanBodyRef = useRef<THREE.InstancedMesh>(null);
+  const parkedSedanCabinRef = useRef<THREE.InstancedMesh>(null);
+  const parkedMpvBodyRef = useRef<THREE.InstancedMesh>(null);
+  const parkedMpvCabinRef = useRef<THREE.InstancedMesh>(null);
+  const parkedSuvBodyRef = useRef<THREE.InstancedMesh>(null);
+  const parkedSuvCabinRef = useRef<THREE.InstancedMesh>(null);
   const parkedWheelRef = useRef<THREE.InstancedMesh>(null);
   const parkedHeadlightRef = useRef<THREE.InstancedMesh>(null);
   const parkedTaillightRef = useRef<THREE.InstancedMesh>(null);
   const parkedShadowRef = useRef<THREE.InstancedMesh>(null);
 
-  // 36 Tropical Shade Trees (3 InstancedMeshes)
+  // 35 Rear Parked Motorcycles
+  const motorBodyRef = useRef<THREE.InstancedMesh>(null);
+  const motorWheelRef = useRef<THREE.InstancedMesh>(null);
+  const motorBarRef = useRef<THREE.InstancedMesh>(null);
+
+  // 42 Organic Multi-Cluster Tropical Shade Trees
   const treeTrunkRef = useRef<THREE.InstancedMesh>(null);
+  const treeBranchRef = useRef<THREE.InstancedMesh>(null);
   const treeLowerRef = useRef<THREE.InstancedMesh>(null);
   const treeUpperRef = useRef<THREE.InstancedMesh>(null);
 
-  // 14 Traffic Cars (6 InstancedMeshes)
-  const trafficBodyRef = useRef<THREE.InstancedMesh>(null);
-  const trafficCabinRef = useRef<THREE.InstancedMesh>(null);
+  // 6 Sculpted Podium Bonsais
+  const bonsaiTrunkRef = useRef<THREE.InstancedMesh>(null);
+  const bonsaiPadRef = useRef<THREE.InstancedMesh>(null);
+
+  // 5 Canal-Side Blue Tarp Stalls
+  const stallPoleRef = useRef<THREE.InstancedMesh>(null);
+  const stallTarpRef = useRef<THREE.InstancedMesh>(null);
+  const stallCartRef = useRef<THREE.InstancedMesh>(null);
+
+  // 14 Traffic Cars: 3 Body/Cabin pairs + shared Wheels/Lights/Shadows
+  const trafficSedanBodyRef = useRef<THREE.InstancedMesh>(null);
+  const trafficSedanCabinRef = useRef<THREE.InstancedMesh>(null);
+  const trafficMpvBodyRef = useRef<THREE.InstancedMesh>(null);
+  const trafficMpvCabinRef = useRef<THREE.InstancedMesh>(null);
+  const trafficSuvBodyRef = useRef<THREE.InstancedMesh>(null);
+  const trafficSuvCabinRef = useRef<THREE.InstancedMesh>(null);
   const trafficWheelRef = useRef<THREE.InstancedMesh>(null);
   const trafficHeadlightRef = useRef<THREE.InstancedMesh>(null);
   const trafficTaillightRef = useRef<THREE.InstancedMesh>(null);
   const trafficShadowRef = useRef<THREE.InstancedMesh>(null);
 
-  // 2 TransJakarta Buses (7 InstancedMeshes)
+  // 2 TransJakarta Buses
   const busLowerRef = useRef<THREE.InstancedMesh>(null);
   const busUpperRef = useRef<THREE.InstancedMesh>(null);
   const busGlassRef = useRef<THREE.InstancedMesh>(null);
@@ -457,137 +815,313 @@ export function ExteriorInstancedAssets({
     Float32Array.from(BUS_SPECS, (s) => s.initX),
   );
 
-  // Static layout initialization (40 parked cars + 36 trees + initial traffic positions)
+  // Static layout initialization
   useLayoutEffect(() => {
     const colTemp = new THREE.Color();
 
-    // 1. 40 Parked Cars
-    let pIdx = 0;
-    for (let r = 0; r < PARKING_ROWS_Z.length; r++) {
-      for (let c = 0; c < PARKING_COLS_X.length; c++) {
-        const hash = (r * 13 + c * 29) % 17;
-        const jx = ((hash % 5) - 2) * 0.025;
-        const jz = (((hash >> 2) % 3) - 1) * 0.03;
-        const jRot = ((hash % 7) - 3) * 0.008;
+    const parkedBodyByType = [
+      parkedSedanBodyRef.current,
+      parkedMpvBodyRef.current,
+      parkedSuvBodyRef.current,
+    ];
+    const parkedCabinByType = [
+      parkedSedanCabinRef.current,
+      parkedMpvCabinRef.current,
+      parkedSuvCabinRef.current,
+    ];
 
-        const cx = PARKING_COLS_X[c] + jx;
-        const cz = PARKING_ROWS_Z[r] + jz;
-        const rotY = PARKING_ROW_ROT[r] + jRot;
-
-        writeCarInstanceAt(
-          pIdx,
-          cx,
-          0.02,
-          cz,
-          rotY,
-          parkedBodyRef.current,
-          parkedCabinRef.current,
-          parkedWheelRef.current,
-          parkedHeadlightRef.current,
-          parkedTaillightRef.current,
-          parkedShadowRef.current,
-        );
-
-        if (parkedBodyRef.current) {
-          colTemp.set(CAR_PALETTE[(r * 7 + c * 3) % CAR_PALETTE.length]);
-          parkedBodyRef.current.setColorAt(pIdx, colTemp);
-        }
-        pIdx++;
+    // 1. 46 Parked Cars (Sedan / MPV / SUV)
+    parkedData.all.forEach((car, globalIdx) => {
+      const bMesh = parkedBodyByType[car.vType];
+      const cMesh = parkedCabinByType[car.vType];
+      writeVehicleInstanceAt(
+        globalIdx,
+        car.typeIdx,
+        car.vType,
+        car.x,
+        0.02,
+        car.z,
+        car.rotY,
+        bMesh,
+        cMesh,
+        parkedWheelRef.current,
+        parkedHeadlightRef.current,
+        parkedTaillightRef.current,
+        parkedShadowRef.current,
+      );
+      if (bMesh) {
+        colTemp.set(car.colorHex);
+        bMesh.setColorAt(car.typeIdx, colTemp);
+      }
+    });
+    for (const m of [...parkedBodyByType, ...parkedCabinByType]) {
+      if (m) {
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
       }
     }
-    if (parkedBodyRef.current) {
-      parkedBodyRef.current.instanceMatrix.needsUpdate = true;
-      if (parkedBodyRef.current.instanceColor) {
-        parkedBodyRef.current.instanceColor.needsUpdate = true;
-      }
-    }
-    if (parkedCabinRef.current) parkedCabinRef.current.instanceMatrix.needsUpdate = true;
     if (parkedWheelRef.current) parkedWheelRef.current.instanceMatrix.needsUpdate = true;
     if (parkedHeadlightRef.current) parkedHeadlightRef.current.instanceMatrix.needsUpdate = true;
     if (parkedTaillightRef.current) parkedTaillightRef.current.instanceMatrix.needsUpdate = true;
     if (parkedShadowRef.current) parkedShadowRef.current.instanceMatrix.needsUpdate = true;
 
-    // 2. 36 Tropical Shade Trees
-    const lowerGreensDay = ["#2d5e32", "#356b3a", "#26502b", "#3f7a43"];
-    const upperGreensDay = ["#3d7a42", "#478a4b", "#326937", "#529855"];
-    const lowerGreensNight = ["#17321a", "#1b3a1f", "#132915", "#204224"];
-    const upperGreensNight = ["#1f4123", "#254c29", "#19361c", "#2a572f"];
+    // 2. 35 Rear Parked Motorcycles
+    if (motorBodyRef.current && motorWheelRef.current && motorBarRef.current) {
+      MOTOR_SPECS.forEach((bike, i) => {
+        const sinY = Math.sin(bike.rotY);
+        const cosY = Math.cos(bike.rotY);
+
+        _dummy.position.set(bike.x, 0.02, bike.z);
+        _dummy.rotation.set(0, bike.rotY, 0.06); // Slight kickstand lean
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        motorBodyRef.current!.setMatrixAt(i, _dummy.matrix);
+        colTemp.set(bike.colorHex);
+        motorBodyRef.current!.setColorAt(i, colTemp);
+
+        // Front & Rear tires
+        for (let w = 0; w < 2; w++) {
+          const lz = w === 0 ? 0.56 : -0.56;
+          _dummy.position.set(bike.x + lz * sinY, 0.24, bike.z + lz * cosY);
+          _dummy.rotation.set(0, bike.rotY, 0);
+          _dummy.scale.set(0.42, 0.78, 0.78);
+          _dummy.updateMatrix();
+          motorWheelRef.current!.setMatrixAt(i * 2 + w, _dummy.matrix);
+        }
+
+        // Handlebar + windshield crosspiece
+        const hz = 0.52;
+        _dummy.position.set(bike.x + hz * sinY, 0.96, bike.z + hz * cosY);
+        _dummy.rotation.set(0, bike.rotY, 0);
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        motorBarRef.current!.setMatrixAt(i, _dummy.matrix);
+      });
+      motorBodyRef.current.instanceMatrix.needsUpdate = true;
+      if (motorBodyRef.current.instanceColor) motorBodyRef.current.instanceColor.needsUpdate = true;
+      motorWheelRef.current.instanceMatrix.needsUpdate = true;
+      motorBarRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    // 3. 42 Organic Multi-Cluster Tropical Shade Trees (Trunk + 2 Branches + 4 Asymmetric Foliage Crowns)
+    const lowerGreensDay = ["#24542a", "#2b6131", "#1e4924", "#336d37"];
+    const upperGreensDay = ["#3a7d3e", "#468d48", "#306e35", "#549b52"];
+    const lowerGreensNight = ["#122915", "#153118", "#0f2212", "#19381d"];
+    const upperGreensNight = ["#1c3d1f", "#224725", "#17331a", "#28522b"];
 
     TREE_COORDS.forEach(([tx, tz, sc], idx) => {
       const yaw = ((idx * 73) % 360) * (Math.PI / 180);
+      const cosY = Math.cos(yaw);
+      const sinY = Math.sin(yaw);
+
       if (treeTrunkRef.current) {
-        _dummy.position.set(tx, 1.4 * sc, tz);
-        _dummy.rotation.set(0, yaw, 0);
+        _dummy.position.set(tx, 1.55 * sc, tz);
+        _dummy.rotation.set(0.03 * Math.sin(idx), yaw, 0.03 * Math.cos(idx));
         _dummy.scale.set(sc, sc, sc);
         _dummy.updateMatrix();
         treeTrunkRef.current.setMatrixAt(idx, _dummy.matrix);
       }
-      if (treeLowerRef.current) {
-        _dummy.position.set(tx, 3.65 * sc, tz);
-        _dummy.rotation.set(0, yaw, 0);
-        _dummy.scale.set(1.18 * sc, 0.78 * sc, 1.12 * sc);
-        _dummy.updateMatrix();
-        treeLowerRef.current.setMatrixAt(idx, _dummy.matrix);
-        colTemp.set(
-          (isDaylight ? lowerGreensDay : lowerGreensNight)[idx % 4],
-        );
-        treeLowerRef.current.setColorAt(idx, colTemp);
+
+      // 2 Angled Primary Fork Branches
+      if (treeBranchRef.current) {
+        for (let b = 0; b < 2; b++) {
+          const sign = b === 0 ? 1 : -1;
+          const bx = tx + sign * 0.42 * sc * cosY;
+          const bz = tz - sign * 0.42 * sc * sinY;
+          _dummy.position.set(bx, 3.15 * sc, bz);
+          _dummy.rotation.set(0, yaw, -sign * 0.52);
+          _dummy.scale.set(sc, sc, sc);
+          _dummy.updateMatrix();
+          treeBranchRef.current.setMatrixAt(idx * 2 + b, _dummy.matrix);
+        }
       }
+
+      // 2 Lower Spread Shaded Foliage Clusters
+      if (treeLowerRef.current) {
+        const lowerOffsets: Array<[number, number, number, number]> = [
+          [0.82, 3.85, 0.45, 1.15],
+          [-0.78, 3.7, -0.52, 1.08],
+        ];
+        lowerOffsets.forEach(([ox, oy, oz, cScale], cIdx) => {
+          const wx = tx + (ox * cosY + oz * sinY) * sc;
+          const wz = tz + (-ox * sinY + oz * cosY) * sc;
+          _dummy.position.set(wx, oy * sc, wz);
+          _dummy.rotation.set(0.2 * cIdx, yaw + cIdx * 1.4, 0.15);
+          _dummy.scale.set(1.22 * sc * cScale, 0.68 * sc * cScale, 1.14 * sc * cScale);
+          _dummy.updateMatrix();
+          const mIdx = idx * 2 + cIdx;
+          treeLowerRef.current!.setMatrixAt(mIdx, _dummy.matrix);
+          colTemp.set((isDaylight ? lowerGreensDay : lowerGreensNight)[(idx + cIdx) % 4]);
+          treeLowerRef.current!.setColorAt(mIdx, colTemp);
+        });
+      }
+
+      // 2 Upper Sunlit Foliage Crown Clusters
       if (treeUpperRef.current) {
-        _dummy.position.set(tx + Math.sin(yaw) * 0.25, 4.75 * sc, tz + Math.cos(yaw) * 0.25);
-        _dummy.rotation.set(0, yaw + 0.7, 0);
-        _dummy.scale.set(1.02 * sc, 0.85 * sc, 0.96 * sc);
-        _dummy.updateMatrix();
-        treeUpperRef.current.setMatrixAt(idx, _dummy.matrix);
-        colTemp.set(
-          (isDaylight ? upperGreensDay : upperGreensNight)[idx % 4],
-        );
-        treeUpperRef.current.setColorAt(idx, colTemp);
+        const upperOffsets: Array<[number, number, number, number]> = [
+          [0.35, 4.95, -0.3, 1.08],
+          [-0.55, 4.65, 0.55, 0.96],
+        ];
+        upperOffsets.forEach(([ox, oy, oz, cScale], cIdx) => {
+          const wx = tx + (ox * cosY + oz * sinY) * sc;
+          const wz = tz + (-ox * sinY + oz * cosY) * sc;
+          _dummy.position.set(wx, oy * sc, wz);
+          _dummy.rotation.set(0.12, yaw + 0.9 + cIdx * 1.7, -0.1);
+          _dummy.scale.set(1.12 * sc * cScale, 0.72 * sc * cScale, 1.05 * sc * cScale);
+          _dummy.updateMatrix();
+          const mIdx = idx * 2 + cIdx;
+          treeUpperRef.current!.setMatrixAt(mIdx, _dummy.matrix);
+          colTemp.set((isDaylight ? upperGreensDay : upperGreensNight)[(idx + cIdx) % 4]);
+          treeUpperRef.current!.setColorAt(mIdx, colTemp);
+        });
       }
     });
     if (treeTrunkRef.current) treeTrunkRef.current.instanceMatrix.needsUpdate = true;
+    if (treeBranchRef.current) treeBranchRef.current.instanceMatrix.needsUpdate = true;
     if (treeLowerRef.current) {
       treeLowerRef.current.instanceMatrix.needsUpdate = true;
-      if (treeLowerRef.current.instanceColor) {
-        treeLowerRef.current.instanceColor.needsUpdate = true;
-      }
+      if (treeLowerRef.current.instanceColor) treeLowerRef.current.instanceColor.needsUpdate = true;
     }
     if (treeUpperRef.current) {
       treeUpperRef.current.instanceMatrix.needsUpdate = true;
-      if (treeUpperRef.current.instanceColor) {
-        treeUpperRef.current.instanceColor.needsUpdate = true;
-      }
+      if (treeUpperRef.current.instanceColor) treeUpperRef.current.instanceColor.needsUpdate = true;
     }
 
-    // 3. Initial Traffic Cars & TransJakarta Buses
+    // 4. 6 Sculpted Multi-Tier Cloud-Pruned Bonsais along Elevated Podium Retaining Planter
+    const bonsaiColors = isDaylight
+      ? ["#265c2e", "#2f6e37", "#367d3f", "#225229"]
+      : ["#132f18", "#18391d", "#1d4423", "#102714"];
+    if (bonsaiTrunkRef.current && bonsaiPadRef.current) {
+      const baseY = PODIUM_Y + 0.3;
+      BONSAI_SPECS.forEach(([bx, bz, sc], i) => {
+        const yaw = i * 1.05;
+        // 3 sculpted trunk/limb segments per bonsai
+        const trunkSegs: Array<[number, number, number, number, number]> = [
+          [0, 0.42, 0, 0.12, 0.08],
+          [-0.28, 0.72, 0.08, 0.05, 0.58],
+          [0.32, 0.92, -0.06, -0.06, -0.52],
+        ];
+        trunkSegs.forEach(([ox, oy, oz, rx, rz], tIdx) => {
+          _dummy.position.set(bx + ox * sc, baseY + oy * sc, bz + oz * sc);
+          _dummy.rotation.set(rx, yaw, rz);
+          _dummy.scale.set(sc * (tIdx === 0 ? 1.0 : 0.65), sc * (tIdx === 0 ? 1.0 : 0.72), sc * (tIdx === 0 ? 1.0 : 0.65));
+          _dummy.updateMatrix();
+          bonsaiTrunkRef.current!.setMatrixAt(i * 3 + tIdx, _dummy.matrix);
+        });
+
+        // 5 flattened cloud-pruned foliage pads per bonsai
+        const pads: Array<[number, number, number, number]> = [
+          [-0.65, 0.78, 0.16, 0.68],
+          [0.68, 0.96, -0.14, 0.64],
+          [-0.24, 1.24, -0.22, 0.56],
+          [0.28, 1.38, 0.2, 0.52],
+          [0.0, 1.66, 0.0, 0.62],
+        ];
+        pads.forEach(([px, py, pz, pRad], pIdx) => {
+          _dummy.position.set(bx + px * sc, baseY + py * sc, bz + pz * sc);
+          _dummy.rotation.set(0, yaw + pIdx * 0.8, 0);
+          _dummy.scale.set(pRad * sc * 1.25, pRad * sc * 0.46, pRad * sc * 1.1);
+          _dummy.updateMatrix();
+          const padIdx = i * 5 + pIdx;
+          bonsaiPadRef.current!.setMatrixAt(padIdx, _dummy.matrix);
+          colTemp.set(bonsaiColors[(i + pIdx) % bonsaiColors.length]);
+          bonsaiPadRef.current!.setColorAt(padIdx, colTemp);
+        });
+      });
+      bonsaiTrunkRef.current.instanceMatrix.needsUpdate = true;
+      bonsaiPadRef.current.instanceMatrix.needsUpdate = true;
+      if (bonsaiPadRef.current.instanceColor) bonsaiPadRef.current.instanceColor.needsUpdate = true;
+    }
+
+    // 5. 5 Canal-Side Blue Tarp Stalls (Gerobak Tenda Biru on Jl. Komp. Polri east edge)
+    const tarpPalette = isDaylight
+      ? ["#1d4ed8", "#2563eb", "#1e40af", "#0369a1", "#1d4ed8"]
+      : ["#0f296e", "#12347a", "#0d225c", "#0a3652", "#0f296e"];
+    const cartPalette = ["#16a34a", "#eab308", "#0284c7", "#d97706", "#15803d"];
+    if (stallPoleRef.current && stallTarpRef.current && stallCartRef.current) {
+      STALL_COORDS.forEach(([sx, sz], i) => {
+        const poleOffsets: Array<[number, number]> = [
+          [-1.05, -1.75],
+          [1.05, -1.75],
+          [-1.05, 1.75],
+          [1.05, 1.75],
+        ];
+        poleOffsets.forEach(([ox, oz], pIdx) => {
+          _dummy.position.set(sx + ox, 1.18, sz + oz);
+          _dummy.rotation.set(0, 0, 0);
+          _dummy.scale.set(1, 1, 1);
+          _dummy.updateMatrix();
+          stallPoleRef.current!.setMatrixAt(i * 4 + pIdx, _dummy.matrix);
+        });
+
+        // Sloped blue tarp roof tilted gently toward canal (+X)
+        _dummy.position.set(sx, 2.38, sz);
+        _dummy.rotation.set(0, 0, -0.18);
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        stallTarpRef.current!.setMatrixAt(i, _dummy.matrix);
+        colTemp.set(tarpPalette[i % tarpPalette.length]);
+        stallTarpRef.current!.setColorAt(i, colTemp);
+
+        // Wooden street food cart inside tent
+        _dummy.position.set(sx + 0.12, 0.78, sz);
+        _dummy.rotation.set(0, 0, 0);
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        stallCartRef.current!.setMatrixAt(i, _dummy.matrix);
+        colTemp.set(cartPalette[i % cartPalette.length]);
+        stallCartRef.current!.setColorAt(i, colTemp);
+      });
+      stallPoleRef.current.instanceMatrix.needsUpdate = true;
+      stallTarpRef.current.instanceMatrix.needsUpdate = true;
+      if (stallTarpRef.current.instanceColor) stallTarpRef.current.instanceColor.needsUpdate = true;
+      stallCartRef.current.instanceMatrix.needsUpdate = true;
+      if (stallCartRef.current.instanceColor) stallCartRef.current.instanceColor.needsUpdate = true;
+    }
+
+    // 6. Initial Traffic Cars (14 mixed Sedan / MPV / SUV) & 2 TransJakarta Buses
+    const trafficBodyByType = [
+      trafficSedanBodyRef.current,
+      trafficMpvBodyRef.current,
+      trafficSuvBodyRef.current,
+    ];
+    const trafficCabinByType = [
+      trafficSedanCabinRef.current,
+      trafficMpvCabinRef.current,
+      trafficSuvCabinRef.current,
+    ];
+
     const carX = carPositionsRef.current;
     for (let i = 0; i < TRAFFIC_CAR_COUNT; i++) {
       const spec = TRAFFIC_CAR_SPECS[i];
-      writeCarInstanceAt(
+      const bMesh = trafficBodyByType[spec.vType];
+      const cMesh = trafficCabinByType[spec.vType];
+      writeVehicleInstanceAt(
         i,
+        spec.typeIdx,
+        spec.vType,
         carX[i],
         0.0,
         spec.z,
         spec.dir === 1 ? Math.PI / 2 : -Math.PI / 2,
-        trafficBodyRef.current,
-        trafficCabinRef.current,
+        bMesh,
+        cMesh,
         trafficWheelRef.current,
         trafficHeadlightRef.current,
         trafficTaillightRef.current,
         trafficShadowRef.current,
       );
-      if (trafficBodyRef.current) {
+      if (bMesh) {
         colTemp.set(CAR_PALETTE[spec.colorIdx % CAR_PALETTE.length]);
-        trafficBodyRef.current.setColorAt(i, colTemp);
+        bMesh.setColorAt(spec.typeIdx, colTemp);
       }
     }
-    if (trafficBodyRef.current) {
-      trafficBodyRef.current.instanceMatrix.needsUpdate = true;
-      if (trafficBodyRef.current.instanceColor) {
-        trafficBodyRef.current.instanceColor.needsUpdate = true;
+    for (const m of [...trafficBodyByType, ...trafficCabinByType]) {
+      if (m) {
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
       }
     }
-    if (trafficCabinRef.current) trafficCabinRef.current.instanceMatrix.needsUpdate = true;
     if (trafficWheelRef.current) trafficWheelRef.current.instanceMatrix.needsUpdate = true;
     if (trafficHeadlightRef.current) trafficHeadlightRef.current.instanceMatrix.needsUpdate = true;
     if (trafficTaillightRef.current) trafficTaillightRef.current.instanceMatrix.needsUpdate = true;
@@ -617,9 +1151,9 @@ export function ExteriorInstancedAssets({
     if (busHeadlightRef.current) busHeadlightRef.current.instanceMatrix.needsUpdate = true;
     if (busTaillightRef.current) busTaillightRef.current.instanceMatrix.needsUpdate = true;
     if (busShadowRef.current) busShadowRef.current.instanceMatrix.needsUpdate = true;
-  }, [isDaylight]);
+  }, [isDaylight, parkedData]);
 
-  // Single zero-allocation useFrame driving 14 traffic vehicles + 2 TransJakarta buses
+  // Single zero-allocation useFrame driving 14 mixed traffic vehicles + 2 TransJakarta buses
   useFrame((_, rawDelta) => {
     if (!simulationActive) return;
     const dt = Math.min(rawDelta, 0.05);
@@ -632,22 +1166,41 @@ export function ExteriorInstancedAssets({
       else if (nextX < -TRAFFIC_WRAP_HALF) nextX = TRAFFIC_WRAP_HALF;
       carX[i] = nextX;
 
-      writeCarInstanceAt(
+      const bMesh =
+        spec.vType === 0
+          ? trafficSedanBodyRef.current
+          : spec.vType === 1
+            ? trafficMpvBodyRef.current
+            : trafficSuvBodyRef.current;
+      const cMesh =
+        spec.vType === 0
+          ? trafficSedanCabinRef.current
+          : spec.vType === 1
+            ? trafficMpvCabinRef.current
+            : trafficSuvCabinRef.current;
+
+      writeVehicleInstanceAt(
         i,
+        spec.typeIdx,
+        spec.vType,
         nextX,
         0.0,
         spec.z,
         spec.dir === 1 ? Math.PI / 2 : -Math.PI / 2,
-        trafficBodyRef.current,
-        trafficCabinRef.current,
+        bMesh,
+        cMesh,
         trafficWheelRef.current,
         trafficHeadlightRef.current,
         trafficTaillightRef.current,
         trafficShadowRef.current,
       );
     }
-    if (trafficBodyRef.current) trafficBodyRef.current.instanceMatrix.needsUpdate = true;
-    if (trafficCabinRef.current) trafficCabinRef.current.instanceMatrix.needsUpdate = true;
+    if (trafficSedanBodyRef.current) trafficSedanBodyRef.current.instanceMatrix.needsUpdate = true;
+    if (trafficSedanCabinRef.current) trafficSedanCabinRef.current.instanceMatrix.needsUpdate = true;
+    if (trafficMpvBodyRef.current) trafficMpvBodyRef.current.instanceMatrix.needsUpdate = true;
+    if (trafficMpvCabinRef.current) trafficMpvCabinRef.current.instanceMatrix.needsUpdate = true;
+    if (trafficSuvBodyRef.current) trafficSuvBodyRef.current.instanceMatrix.needsUpdate = true;
+    if (trafficSuvCabinRef.current) trafficSuvCabinRef.current.instanceMatrix.needsUpdate = true;
     if (trafficWheelRef.current) trafficWheelRef.current.instanceMatrix.needsUpdate = true;
     if (trafficHeadlightRef.current) trafficHeadlightRef.current.instanceMatrix.needsUpdate = true;
     if (trafficTaillightRef.current) trafficTaillightRef.current.instanceMatrix.needsUpdate = true;
@@ -690,10 +1243,10 @@ export function ExteriorInstancedAssets({
 
   return (
     <group>
-      {/* ==================== 1. GPU-INSTANCED 40 PARKED CARS (6 InstancedMeshes) ==================== */}
+      {/* ==================== 1. GPU-INSTANCED 46 PARKED CARS (SEDAN / MPV / SUV) ==================== */}
       <instancedMesh
-        ref={parkedBodyRef}
-        args={[carBodyGeo, undefined, PARKED_COUNT]}
+        ref={parkedSedanBodyRef}
+        args={[sedanBodyGeo, undefined, parkedData.counts[0]]}
         castShadow
         receiveShadow
         frustumCulled={false}
@@ -701,26 +1254,60 @@ export function ExteriorInstancedAssets({
         <meshStandardMaterial color="#ffffff" metalness={0.42} roughness={0.28} />
       </instancedMesh>
       <instancedMesh
-        ref={parkedCabinRef}
-        args={[carCabinGeo, undefined, PARKED_COUNT]}
-        castShadow
+        ref={parkedSedanCabinRef}
+        args={[sedanCabinGeo, undefined, parkedData.counts[0]]}
         frustumCulled={false}
       >
         <meshStandardMaterial color="#0f172a" metalness={0.78} roughness={0.14} />
       </instancedMesh>
+
+      <instancedMesh
+        ref={parkedMpvBodyRef}
+        args={[mpvBodyGeo, undefined, parkedData.counts[1]]}
+        castShadow
+        receiveShadow
+        frustumCulled={false}
+      >
+        <meshStandardMaterial color="#ffffff" metalness={0.4} roughness={0.3} />
+      </instancedMesh>
+      <instancedMesh
+        ref={parkedMpvCabinRef}
+        args={[mpvCabinGeo, undefined, parkedData.counts[1]]}
+        frustumCulled={false}
+      >
+        <meshStandardMaterial color="#0f172a" metalness={0.76} roughness={0.14} />
+      </instancedMesh>
+
+      <instancedMesh
+        ref={parkedSuvBodyRef}
+        args={[suvBodyGeo, undefined, parkedData.counts[2]]}
+        castShadow
+        receiveShadow
+        frustumCulled={false}
+      >
+        <meshStandardMaterial color="#ffffff" metalness={0.44} roughness={0.28} />
+      </instancedMesh>
+      <instancedMesh
+        ref={parkedSuvCabinRef}
+        args={[suvCabinGeo, undefined, parkedData.counts[2]]}
+        frustumCulled={false}
+      >
+        <meshStandardMaterial color="#0f172a" metalness={0.78} roughness={0.14} />
+      </instancedMesh>
+
       <instancedMesh
         ref={parkedWheelRef}
-        args={[carWheelGeo, undefined, PARKED_COUNT * 4]}
+        args={[carWheelGeo, undefined, parkedTotal * 4]}
         frustumCulled={false}
       >
         <meshStandardMaterial color="#18181b" roughness={0.85} />
       </instancedMesh>
       <instancedMesh
         ref={parkedHeadlightRef}
-        args={[undefined, undefined, PARKED_COUNT * 2]}
+        args={[undefined, undefined, parkedTotal * 2]}
         frustumCulled={false}
       >
-        <boxGeometry args={[0.3, 0.11, 0.06]} />
+        <boxGeometry args={[0.28, 0.11, 0.06]} />
         <meshStandardMaterial
           color="#fef9c3"
           emissive="#fef08a"
@@ -729,21 +1316,45 @@ export function ExteriorInstancedAssets({
       </instancedMesh>
       <instancedMesh
         ref={parkedTaillightRef}
-        args={[undefined, undefined, PARKED_COUNT * 2]}
+        args={[undefined, undefined, parkedTotal * 2]}
         frustumCulled={false}
       >
-        <boxGeometry args={[0.32, 0.11, 0.06]} />
+        <boxGeometry args={[0.3, 0.11, 0.06]} />
         <meshStandardMaterial color="#dc2626" emissive="#ef4444" emissiveIntensity={0.15} />
       </instancedMesh>
       <instancedMesh
         ref={parkedShadowRef}
-        args={[carShadowGeo, undefined, PARKED_COUNT]}
+        args={[carShadowGeo, undefined, parkedTotal]}
         frustumCulled={false}
       >
         <meshBasicMaterial color="#090d16" transparent opacity={0.34} depthWrite={false} />
       </instancedMesh>
 
-      {/* ==================== 2. GPU-INSTANCED 36 TROPICAL SHADE TREES (3 InstancedMeshes) ==================== */}
+      {/* ==================== 2. GPU-INSTANCED 35 REAR PARKED MOTORCYCLES (3 DRAW CALLS) ==================== */}
+      <instancedMesh
+        ref={motorBodyRef}
+        args={[motorBodyGeo, undefined, MOTOR_COUNT]}
+        frustumCulled={false}
+      >
+        <meshStandardMaterial color="#ffffff" metalness={0.35} roughness={0.36} />
+      </instancedMesh>
+      <instancedMesh
+        ref={motorWheelRef}
+        args={[carWheelGeo, undefined, MOTOR_COUNT * 2]}
+        frustumCulled={false}
+      >
+        <meshStandardMaterial color="#18181b" roughness={0.88} />
+      </instancedMesh>
+      <instancedMesh
+        ref={motorBarRef}
+        args={[undefined, undefined, MOTOR_COUNT]}
+        frustumCulled={false}
+      >
+        <boxGeometry args={[0.62, 0.05, 0.08]} />
+        <meshStandardMaterial color="#1f2937" metalness={0.45} roughness={0.4} />
+      </instancedMesh>
+
+      {/* ==================== 3. 42 ORGANIC MULTI-CLUSTER TROPICAL SHADE TREES (4 DRAW CALLS) ==================== */}
       <instancedMesh
         ref={treeTrunkRef}
         args={[undefined, undefined, TREE_COUNT]}
@@ -751,46 +1362,133 @@ export function ExteriorInstancedAssets({
         receiveShadow
         frustumCulled={false}
       >
-        <cylinderGeometry args={[0.16, 0.25, 2.8, 8]} />
-        <meshStandardMaterial color={isDaylight ? "#5c4033" : "#3a2820"} roughness={0.9} />
+        <cylinderGeometry args={[0.17, 0.28, 3.1, 8]} />
+        <meshStandardMaterial color={isDaylight ? "#5c4033" : "#3a2820"} roughness={0.92} />
+      </instancedMesh>
+      <instancedMesh
+        ref={treeBranchRef}
+        args={[undefined, undefined, TREE_COUNT * 2]}
+        frustumCulled={false}
+      >
+        <cylinderGeometry args={[0.08, 0.14, 1.45, 6]} />
+        <meshStandardMaterial color={isDaylight ? "#5c4033" : "#3a2820"} roughness={0.92} />
       </instancedMesh>
       <instancedMesh
         ref={treeLowerRef}
-        args={[undefined, undefined, TREE_COUNT]}
+        args={[undefined, undefined, TREE_COUNT * 2]}
         castShadow
         receiveShadow
         frustumCulled={false}
       >
-        <icosahedronGeometry args={[1.88, 1]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.86} />
+        <dodecahedronGeometry args={[1.55, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.88} />
       </instancedMesh>
       <instancedMesh
         ref={treeUpperRef}
-        args={[undefined, undefined, TREE_COUNT]}
+        args={[undefined, undefined, TREE_COUNT * 2]}
         castShadow
         receiveShadow
         frustumCulled={false}
       >
-        <icosahedronGeometry args={[1.42, 1]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.84} />
+        <dodecahedronGeometry args={[1.22, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
       </instancedMesh>
 
-      {/* ==================== 3. JL. GATOT SUBROTO & TOL DALAM KOTA TRAFFIC (14 CARS + 2 BUSES) ==================== */}
+      {/* ==================== 4. 6 SCULPTED CLOUD-PRUNED PODIUM BONSAIS (2 DRAW CALLS) ==================== */}
       <instancedMesh
-        ref={trafficBodyRef}
-        args={[carBodyGeo, undefined, TRAFFIC_CAR_COUNT]}
+        ref={bonsaiTrunkRef}
+        args={[undefined, undefined, BONSAI_COUNT * 3]}
+        frustumCulled={false}
+      >
+        <cylinderGeometry args={[0.06, 0.13, 0.92, 7]} />
+        <meshStandardMaterial color={isDaylight ? "#4a3328" : "#2b1d17"} roughness={0.9} />
+      </instancedMesh>
+      <instancedMesh
+        ref={bonsaiPadRef}
+        args={[undefined, undefined, BONSAI_COUNT * 5]}
+        castShadow
+        frustumCulled={false}
+      >
+        <dodecahedronGeometry args={[1.0, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.86} />
+      </instancedMesh>
+
+      {/* ==================== 5. 5 CANAL-SIDE BLUE TARP STALLS (GEROBAK TENDA BIRU, 3 DRAW CALLS) ==================== */}
+      <instancedMesh
+        ref={stallPoleRef}
+        args={[undefined, undefined, STALL_COUNT * 4]}
+        frustumCulled={false}
+      >
+        <cylinderGeometry args={[0.035, 0.04, 2.36, 6]} />
+        <meshStandardMaterial color="#78716c" roughness={0.84} />
+      </instancedMesh>
+      <instancedMesh
+        ref={stallTarpRef}
+        args={[undefined, undefined, STALL_COUNT]}
+        castShadow
+        frustumCulled={false}
+      >
+        <boxGeometry args={[2.45, 0.06, 3.85]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.62} />
+      </instancedMesh>
+      <instancedMesh
+        ref={stallCartRef}
+        args={[undefined, undefined, STALL_COUNT]}
+        frustumCulled={false}
+      >
+        <boxGeometry args={[0.92, 1.48, 1.85]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.72} />
+      </instancedMesh>
+
+      {/* ==================== 6. JL. GATOT SUBROTO & TOL TRAFFIC (14 MIXED CARS + 2 BUSES) ==================== */}
+      <instancedMesh
+        ref={trafficSedanBodyRef}
+        args={[sedanBodyGeo, undefined, TRAFFIC_TYPE_COUNTS[0]]}
         castShadow
         frustumCulled={false}
       >
         <meshStandardMaterial color="#ffffff" metalness={0.44} roughness={0.26} />
       </instancedMesh>
       <instancedMesh
-        ref={trafficCabinRef}
-        args={[carCabinGeo, undefined, TRAFFIC_CAR_COUNT]}
+        ref={trafficSedanCabinRef}
+        args={[sedanCabinGeo, undefined, TRAFFIC_TYPE_COUNTS[0]]}
         frustumCulled={false}
       >
         <meshStandardMaterial color="#0f172a" metalness={0.78} roughness={0.14} />
       </instancedMesh>
+
+      <instancedMesh
+        ref={trafficMpvBodyRef}
+        args={[mpvBodyGeo, undefined, TRAFFIC_TYPE_COUNTS[1]]}
+        castShadow
+        frustumCulled={false}
+      >
+        <meshStandardMaterial color="#ffffff" metalness={0.42} roughness={0.28} />
+      </instancedMesh>
+      <instancedMesh
+        ref={trafficMpvCabinRef}
+        args={[mpvCabinGeo, undefined, TRAFFIC_TYPE_COUNTS[1]]}
+        frustumCulled={false}
+      >
+        <meshStandardMaterial color="#0f172a" metalness={0.76} roughness={0.14} />
+      </instancedMesh>
+
+      <instancedMesh
+        ref={trafficSuvBodyRef}
+        args={[suvBodyGeo, undefined, TRAFFIC_TYPE_COUNTS[2]]}
+        castShadow
+        frustumCulled={false}
+      >
+        <meshStandardMaterial color="#ffffff" metalness={0.44} roughness={0.26} />
+      </instancedMesh>
+      <instancedMesh
+        ref={trafficSuvCabinRef}
+        args={[suvCabinGeo, undefined, TRAFFIC_TYPE_COUNTS[2]]}
+        frustumCulled={false}
+      >
+        <meshStandardMaterial color="#0f172a" metalness={0.78} roughness={0.14} />
+      </instancedMesh>
+
       <instancedMesh
         ref={trafficWheelRef}
         args={[carWheelGeo, undefined, TRAFFIC_CAR_COUNT * 4]}
