@@ -522,8 +522,9 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         curbBlockRef.current.setColorAt(idx, i % 2 === 1 ? white : dark);
         idx++;
       }
+      // East operational lane curb border (14 blocks, keeping new west side gate opening clear)
       for (let i = 0; i < 14; i++) {
-        dummy.position.set(-26.2, 0.09, 39.5 + i * 1.0);
+        dummy.position.set(24.4, 0.09, 28.5 + i * 1.0);
         dummy.rotation.set(0, Math.PI / 2, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
@@ -1228,13 +1229,13 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <boxGeometry args={[51.6, 2.2, 0.28]} />
         <meshStandardMaterial color={perimeterWallColor} roughness={0.84} />
       </mesh>
-      {/* West Perimeter Wall directly facing Jl. Komp. Polri (X = -27.8, opening at Rear Gate Z: -25.2..-19.2) */}
-      <mesh position={[-27.8, 1.1, -29.6]} castShadow receiveShadow>
-        <boxGeometry args={[0.28, 2.2, 8.8]} />
+      {/* West Perimeter Wall facing Jl. Komp. Polri (X = -27.8, Side Security Gate opening at Z: +37.0..+43.0) */}
+      <mesh position={[-27.8, 1.1, 1.5]} castShadow receiveShadow>
+        <boxGeometry args={[0.28, 2.2, 71.0]} />
         <meshStandardMaterial color={perimeterWallColor} roughness={0.84} />
       </mesh>
-      <mesh position={[-27.8, 1.1, 4.15]} castShadow receiveShadow>
-        <boxGeometry args={[0.28, 2.2, 46.7]} />
+      <mesh position={[-27.8, 1.1, 49.3]} castShadow receiveShadow>
+        <boxGeometry args={[0.28, 2.2, 12.6]} />
         <meshStandardMaterial color={perimeterWallColor} roughness={0.84} />
       </mesh>
       {/* East Perimeter Wall along Eastern Boundary of VIP Parking & Mess (X = +37.0) */}

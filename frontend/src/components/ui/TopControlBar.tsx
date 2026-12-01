@@ -179,13 +179,23 @@ export function TopControlBar({
             }`}
           >
             <MapIcon className="h-3.5 w-3.5" />
-            <span>Denah L7</span>
+            <span>Denah 4L</span>
           </button>
 
           <button
             type="button"
             onClick={() =>
-              onSelectCctv(activeCctvId ? null : "CAM_L7_LOBBY")
+              onSelectCctv(
+                activeCctvId
+                  ? null
+                  : viewMode === "LOWER_GROUND"
+                    ? "CAM_LG_MASJID"
+                    : viewMode === "GROUND_LOBBY"
+                      ? "CAM_GF_LOBBY"
+                      : viewMode === "EXTERIOR"
+                        ? "CAM_EXT_GATE"
+                        : "CAM_L7_LOBBY",
+              )
             }
             className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               activeCctvId
@@ -318,9 +328,12 @@ export function TopControlBar({
           ([
             "EXTERIOR_OVERVIEW",
             "EXTERIOR_GATE",
-            "GROUND_LOBBY",
+            "EXTERIOR_SIDE_GATE",
+            "EXTERIOR_VIP_MESS",
             "EXTERIOR_REAR",
             "EXTERIOR_ROOFTOP",
+            "GROUND_LOBBY",
+            "LG_MASJID",
             "L7_LOBBY",
           ] as ZoneId[]).map((zId) => {
             const p = ZONE_CAMERA_PRESETS[zId];

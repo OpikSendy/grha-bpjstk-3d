@@ -219,10 +219,10 @@ export function GrhaGateAndSignageMesh({
       perimeterPicketsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 3. Rear Gate Sliding Iron Fence Pickets (retracted open along inner west wall at X=-27.45, Z=-30.4..-25.4)
+    // 3. Side Gate Sliding Iron Fence Pickets (retracted open along inner west wall at X=-27.45, Z=+31.9..+36.7)
     if (rearGatePicketsRef.current) {
       for (let i = 0; i < REAR_GATE_PICKETS; i++) {
-        const pz = -30.2 + (i / (REAR_GATE_PICKETS - 1)) * 4.8;
+        const pz = 31.9 + (i / (REAR_GATE_PICKETS - 1)) * 4.8;
         dummy.position.set(-27.45, 1.02, pz);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(1, 1, 1);
@@ -761,22 +761,22 @@ export function GrhaGateAndSignageMesh({
         />
       </instancedMesh>
 
-      {/* ==================== 7. REAR GATE ON JL. KOMP. POLRI (Z = -22.2, X = -27.8) ==================== */}
+      {/* ==================== 7. SIDE SECURITY GATE & POS SATPAM ON JL. KOMP. POLRI (Z = +40.0, X = -27.8) ==================== */}
       <group>
-        {/* Gate Flanking White-Grey Concrete Pillars */}
-        {[-25.25, -19.15].map((gz, gi) => (
+        {/* Gate Flanking White-Grey Concrete Pillars (opening Z: +37.0 .. +43.0) */}
+        {[36.95, 43.05].map((gz, gi) => (
           <mesh key={`rgp-${gi}`} position={[-27.8, 1.18, gz]} castShadow receiveShadow>
             <boxGeometry args={[0.48, 2.36, 0.56]} />
             <meshStandardMaterial color={isDaylight ? "#e2e6ea" : "#64748b"} roughness={0.75} />
           </mesh>
         ))}
 
-        {/* Open Retracted Black Iron Sliding Gate along Inner West Wall */}
-        <mesh position={[-27.45, 1.88, -27.8]}>
+        {/* Open Retracted Black Iron Sliding Gate along Inner West Wall (Z: +31.8 .. +36.9) */}
+        <mesh position={[-27.45, 1.88, 34.3]}>
           <boxGeometry args={[0.07, 0.08, 5.1]} />
           <meshStandardMaterial color="#18181b" metalness={0.6} roughness={0.35} />
         </mesh>
-        <mesh position={[-27.45, 0.16, -27.8]}>
+        <mesh position={[-27.45, 0.16, 34.3]}>
           <boxGeometry args={[0.07, 0.08, 5.1]} />
           <meshStandardMaterial color="#18181b" metalness={0.6} roughness={0.35} />
         </mesh>
@@ -789,8 +789,8 @@ export function GrhaGateAndSignageMesh({
           <meshStandardMaterial color="#1f2937" metalness={0.58} roughness={0.36} />
         </instancedMesh>
 
-        {/* White-Grey Flat-Roof Rear Pos Satpam Guard Booth (X = -26.0, Z = -17.4, matching image_995b14) */}
-        <group position={[-26.0, 0, -17.4]}>
+        {/* White-Grey Flat-Roof Side Pos Satpam Guard Booth (right/south of opening: X = -26.0, Z = +44.8) */}
+        <group position={[-26.0, 0, 44.8]}>
           {/* Lower Grey Dado Band */}
           <mesh position={[0, 0.58, 0]} castShadow receiveShadow>
             <boxGeometry args={[2.8, 1.16, 3.1]} />
@@ -806,7 +806,7 @@ export function GrhaGateAndSignageMesh({
             <boxGeometry args={[3.35, 0.36, 3.65]} />
             <meshStandardMaterial color={isDaylight ? "#94a3b8" : "#334155"} roughness={0.58} />
           </mesh>
-          {/* Aluminum-Framed Guard Windows facing West (-X) & North Gate Lane (-Z) */}
+          {/* Aluminum-Framed Guard Windows facing Jl. Komp. Polri (-X) & Gate Opening (-Z) */}
           <mesh position={[-1.42, 1.72, -0.2]}>
             <boxGeometry args={[0.06, 0.96, 1.28]} />
             <meshStandardMaterial
@@ -827,17 +827,17 @@ export function GrhaGateAndSignageMesh({
               opacity={0.72}
             />
           </mesh>
-          {/* Guard Bench outside Booth */}
+          {/* Guard Bench outside Booth facing Gate Lane */}
           <mesh position={[-0.2, 0.44, -1.95]} castShadow>
             <boxGeometry args={[1.45, 0.07, 0.42]} />
             <meshStandardMaterial map={oakTex || undefined} color="#b58352" roughness={0.62} />
           </mesh>
         </group>
 
-        {/* 2 Orange Plastic Road/Water Barriers inside Rear Gate Paving (image_995b14.jpg) */}
+        {/* 2 Orange Plastic Water Barriers flanking Front Parking Aisle Entry */}
         {[
-          [-23.2, -23.6],
-          [-23.2, -20.8],
+          [-24.4, 38.5],
+          [-24.4, 41.3],
         ].map(([bx, bz], bi) => (
           <group key={`wbar-${bi}`} position={[bx, 0, bz]}>
             <mesh position={[0, 0.42, 0]} castShadow>

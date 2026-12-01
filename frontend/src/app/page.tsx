@@ -116,7 +116,7 @@ export default function GrhaDigitalTwinPage() {
     if (zone === "L7_CUTAWAY") {
       setIsCutaway(true);
       setShowMiniMap(true);
-    } else if (nextFloor === "FLOOR_7_RPT") {
+    } else if (nextFloor !== "EXTERIOR") {
       setIsCutaway(false);
       setShowMiniMap(true);
     } else {
@@ -194,9 +194,10 @@ export default function GrhaDigitalTwinPage() {
         onToggleMiniMap={() => setShowMiniMap((m) => !m)}
       />
 
-      {/* Interactive Floor 7 MiniMap */}
+      {/* Interactive Multi-Floor MiniMap (LG / GF / L7) */}
       {showMiniMap && (
         <Floor7MiniMap
+          viewMode={viewMode}
           activeZone={activeZone}
           bookings={bookings}
           cameraTelemetryRef={cameraTelemetryRef}

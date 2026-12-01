@@ -259,13 +259,16 @@ function PerfDiagnosticsBridge({
 function GrhaLightingAndIBL({
   isDaylight,
   viewMode,
+  activeCctvId,
 }: {
   isDaylight: boolean;
   viewMode: ViewFloorMode;
+  activeCctvId: CctvId | null;
 }) {
-  const insideL7 = viewMode === "FLOOR_7_RPT";
-  const insideGf = viewMode === "GROUND_LOBBY";
-  const insideLg = viewMode === "LOWER_GROUND";
+  const cctvFloor = activeCctvId ? CCTV_CAMERAS[activeCctvId].floor : null;
+  const insideL7 = viewMode === "FLOOR_7_RPT" || cctvFloor === "FLOOR_7_RPT";
+  const insideGf = viewMode === "GROUND_LOBBY" || cctvFloor === "GROUND_LOBBY";
+  const insideLg = viewMode === "LOWER_GROUND" || cctvFloor === "LOWER_GROUND";
   const bg = isDaylight ? "#cfe0f0" : "#080f1d";
   const fogColor = isDaylight ? "#d8e5f2" : "#0b1426";
 
@@ -844,10 +847,10 @@ export function GrhaScene3D({
   const [isGliding, setIsGliding] = useState(false);
 
   // Smart Zone Visibility Culling (uses visible={...}, never unmounts -> 0ms switch stutter)
-  const isFloor7Cctv =
-    activeCctvId === "CAM_L7_LOBBY" ||
-    activeCctvId === "CAM_L7_PSI" ||
-    activeCctvId === "CAM_L7_SERBAGUNA";
+  const cctvFloor = activeCctvId ? CCTV_CAMERAS[activeCctvId].floor : null;
+  const isFloor7Cctv = cctvFloor === "FLOOR_7_RPT";
+  const isGroundCctv = cctvFloor === "GROUND_LOBBY";
+  const isLgCctv = cctvFloor === "LOWER_GROUND";
   const isExtGateCctv = activeCctvId === "CAM_EXT_GATE";
 
   // Floor 7 RPT architectural interior stays visible from EXTERIOR as a living showcase band!
@@ -859,10 +862,14 @@ export function GrhaScene3D({
   // Heavy animated NPCs & CCTV domes only run when actually inside Floor 7
   const showFloor7Npcs =
     isGliding || viewMode === "FLOOR_7_RPT" || isFloor7Cctv;
-  // Ground Lobby visible inside GROUND_LOBBY & through clear entrance glass in EXTERIOR
+  // Ground Lobby visible inside GROUND_LOBBY, Ground CCTV, & through clear entrance glass in EXTERIOR
   const showGroundLobby =
-    isGliding || viewMode === "GROUND_LOBBY" || viewMode === "EXTERIOR";
-  const showLowerGround = isGliding || viewMode === "LOWER_GROUND";
+    isGliding ||
+    viewMode === "GROUND_LOBBY" ||
+    viewMode === "EXTERIOR" ||
+    isGroundCctv;
+  const showLowerGround =
+    isGliding || viewMode === "LOWER_GROUND" || isLgCctv;
   const showExteriorMicro =
     isGliding ||
     viewMode === "EXTERIOR" ||
@@ -909,7 +916,11 @@ export function GrhaScene3D({
           showExteriorMicro={showExteriorMicro}
           showFloor7Interior={showFloor7Interior}
         />
-        <GrhaLightingAndIBL isDaylight={isDaylight} viewMode={viewMode} />
+        <GrhaLightingAndIBL
+          isDaylight={isDaylight}
+          viewMode={viewMode}
+          activeCctvId={activeCctvId}
+        />
 
         {/* Tower 12-Floor Envelope (Always visible as building landmark + window mullions) */}
         <GrhaTowerShellMesh

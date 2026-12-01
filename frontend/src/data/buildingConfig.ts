@@ -25,6 +25,8 @@ export type ViewFloorMode =
 export type ZoneId =
   | "EXTERIOR_OVERVIEW"
   | "EXTERIOR_GATE"
+  | "EXTERIOR_SIDE_GATE"
+  | "EXTERIOR_VIP_MESS"
   | "EXTERIOR_REAR"
   | "EXTERIOR_ROOFTOP"
   | "GROUND_LOBBY"
@@ -86,6 +88,24 @@ export const ZONE_CAMERA_PRESETS: Record<ZoneId, ZoneCameraPreset> = {
     floor: "EXTERIOR",
     position: [19, 3.4, 68],
     target: [4, 4.0, 36],
+    fov: 52,
+  },
+  EXTERIOR_SIDE_GATE: {
+    id: "EXTERIOR_SIDE_GATE",
+    label: "Pos Satpam Samping · Jl. Komp. Polri",
+    shortLabel: "Pos Samping",
+    floor: "EXTERIOR",
+    position: [-38.5, 4.4, 48.0],
+    target: [-21.0, 2.0, 39.5],
+    fov: 54,
+  },
+  EXTERIOR_VIP_MESS: {
+    id: "EXTERIOR_VIP_MESS",
+    label: "Parkir Dinas/Direksi, Smoking & Mess",
+    shortLabel: "Dinas & Mess",
+    floor: "EXTERIOR",
+    position: [44.0, 12.5, 22.0],
+    target: [26.0, 2.5, -14.0],
     fov: 52,
   },
   EXTERIOR_REAR: {
@@ -358,51 +378,86 @@ export const ZONE_CAMERA_PRESETS: Record<ZoneId, ZoneCameraPreset> = {
 };
 
 export type CctvId =
+  | "CAM_EXT_GATE"
+  | "CAM_GF_LOBBY"
+  | "CAM_GF_PELAYANAN"
+  | "CAM_LG_MASJID"
   | "CAM_L7_LOBBY"
   | "CAM_L7_PSI"
-  | "CAM_L7_SERBAGUNA"
-  | "CAM_EXT_GATE";
+  | "CAM_L7_SERBAGUNA";
 
 export interface CctvCameraSpec {
   id: CctvId;
   label: string;
   zoneLabel: string;
+  floor: ViewFloorMode;
   position: [number, number, number];
   lookAt: [number, number, number];
   fov: number;
 }
 
 export const CCTV_CAMERAS: Record<CctvId, CctvCameraSpec> = {
+  CAM_EXT_GATE: {
+    id: "CAM_EXT_GATE",
+    label: "CAM-01 · Gerbang Gatot Subroto",
+    zoneLabel: "Eksterior · Akses Utama & Parkir",
+    floor: "EXTERIOR",
+    position: [14.5, 4.6, 54.0],
+    lookAt: [0.0, 2.2, 32.0],
+    fov: 64,
+  },
+  CAM_GF_LOBBY: {
+    id: "CAM_GF_LOBBY",
+    label: "CAM-02 · Ground Lobby & 4 Lift",
+    zoneLabel: "Ground Floor · Foyer Utama",
+    floor: "GROUND_LOBBY",
+    position: [4.8, GROUND_Y + 4.15, 15.6],
+    lookAt: [-3.5, GROUND_Y + 1.5, 2.5],
+    fov: 66,
+  },
+  CAM_GF_PELAYANAN: {
+    id: "CAM_GF_PELAYANAN",
+    label: "CAM-03 · Pelayanan Cabang BPJSTK",
+    zoneLabel: "Ground Floor · Sayap Kanan",
+    floor: "GROUND_LOBBY",
+    position: [6.6, GROUND_Y + 3.85, 13.8],
+    lookAt: [13.5, GROUND_Y + 1.2, 2.0],
+    fov: 66,
+  },
+  CAM_LG_MASJID: {
+    id: "CAM_LG_MASJID",
+    label: "CAM-04 · Masjid Grha BPJSTK (LG)",
+    zoneLabel: "Lantai LG · Ruang Sholat Utama",
+    floor: "LOWER_GROUND",
+    position: [7.6, LOWER_GROUND_Y + 2.58, 6.8],
+    lookAt: [-6.5, LOWER_GROUND_Y + 1.1, 11.2],
+    fov: 68,
+  },
   CAM_L7_LOBBY: {
     id: "CAM_L7_LOBBY",
-    label: "CAM-01 · Lobby & Security L7",
-    zoneLabel: "Lantai 7 Lobby Marmer",
+    label: "CAM-05 · Lobby & Security L7",
+    zoneLabel: "Lantai 7 · Lobby Marmer",
+    floor: "FLOOR_7_RPT",
     position: [-5.8, FLOOR7_Y + 2.88, 15.8],
     lookAt: [-0.8, FLOOR7_Y + 1.1, 6.4],
     fov: 66,
   },
   CAM_L7_PSI: {
     id: "CAM_L7_PSI",
-    label: "CAM-02 · Open Plan PSI 1–4",
-    zoneLabel: "Zona Utara RPT IT",
+    label: "CAM-06 · Open Plan PSI 1–4",
+    zoneLabel: "Lantai 7 · Zona Utara RPT IT",
+    floor: "FLOOR_7_RPT",
     position: [-11.5, FLOOR7_Y + 2.88, -16.1],
     lookAt: [3.5, FLOOR7_Y + 1.0, -10.5],
     fov: 68,
   },
   CAM_L7_SERBAGUNA: {
     id: "CAM_L7_SERBAGUNA",
-    label: "CAM-03 · Ruang Serbaguna",
-    zoneLabel: "Sayap Timur Lantai 7",
+    label: "CAM-07 · Ruang Serbaguna L7",
+    zoneLabel: "Lantai 7 · Sayap Timur",
+    floor: "FLOOR_7_RPT",
     position: [9.2, FLOOR7_Y + 2.88, -7.7],
     lookAt: [14.5, FLOOR7_Y + 1.1, 1.0],
     fov: 66,
-  },
-  CAM_EXT_GATE: {
-    id: "CAM_EXT_GATE",
-    label: "CAM-04 · Gerbang Gatot Subroto",
-    zoneLabel: "Akses Utama & Parkir",
-    position: [14.5, 4.6, 54.0],
-    lookAt: [0.0, 2.2, 32.0],
-    fov: 64,
   },
 };

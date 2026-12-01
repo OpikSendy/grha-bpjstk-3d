@@ -139,7 +139,10 @@ export function Floor7CctvAndNpcs({
   activeCctvId,
   onSelectCctv,
 }: Floor7CctvAndNpcsProps) {
-  const cctvList = useMemo(() => Object.values(CCTV_CAMERAS), []);
+  const cctvList = useMemo(
+    () => Object.values(CCTV_CAMERAS).filter((c) => c.floor === "FLOOR_7_RPT"),
+    [],
+  );
 
   // Precompute aim yaw & pitch for each CCTV lens barrel
   const cctvAims = useMemo(
