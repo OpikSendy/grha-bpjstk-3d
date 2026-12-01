@@ -1,48 +1,95 @@
 import * as THREE from "three";
 import {
   CEILING_H,
+  DROP_OFF_Y,
   FLOOR7_Y,
-  PODIUM_Y,
+  GROUND_CEILING_H,
+  GROUND_Y,
+  LG_CEILING_H,
+  LOWER_GROUND_Y,
   TOWER_D,
   TOWER_W,
   ViewFloorMode,
 } from "@/data/buildingConfig";
 
-const L7_HALF_X = TOWER_W / 2 - 0.55; // 16.45
-const L7_HALF_Z = TOWER_D / 2 - 0.55; // 16.45
+const FLOOR_HALF_X = TOWER_W / 2 - 0.55; // 16.45
+const FLOOR_HALF_Z = TOWER_D / 2 - 0.55; // 16.45
 
-// Solid central lift/stair/toilet core: X in [-5.0, +5.0], Z in [-6.0, +1.8]
+// Solid central lift/stair/service core footprint across LG, GF & L7
 const CORE_X_MIN = -5.0;
 const CORE_X_MAX = 5.0;
 const CORE_Z_MIN = -6.0;
 const CORE_Z_MAX = 1.8;
 
+function pushOutOfCore(pos: THREE.Vector3): void {
+  if (
+    pos.x > CORE_X_MIN &&
+    pos.x < CORE_X_MAX &&
+    pos.z > CORE_Z_MIN &&
+    pos.z < CORE_Z_MAX
+  ) {
+    const dxMin = Math.abs(pos.x - CORE_X_MIN);
+    const dxMax = Math.abs(CORE_X_MAX - pos.x);
+    const dzMin = Math.abs(pos.z - CORE_Z_MIN);
+    const dzMax = Math.abs(CORE_Z_MAX - pos.z);
+    const best = Math.min(dxMin, dxMax, dzMin, dzMax);
+    if (best === dxMin) pos.x = CORE_X_MIN;
+    else if (best === dxMax) pos.x = CORE_X_MAX;
+    else if (best === dzMin) pos.z = CORE_Z_MIN;
+    else pos.z = CORE_Z_MAX;
+  }
+}
+
 /**
- * Returns local exterior ground elevation (m) for elevated podium deck & east/west ramps.
+ * Returns local exterior ground elevation (m) across lower parking, drop-off podium,
+ * front pedestrian stairs #1 & #2, left wheelchair ramp, and vehicle ramps.
  */
 export function getExteriorGroundY(x: number, z: number): number {
-  // Elevated podium deck & drop-off forecourt
+  // Ground Lobby threshold apron & front entrance (Z: 17.4..20.0 -> GROUND_Y = +2.40m)
+  if (x >= -15.5 && x <= 15.5 && z >= 17.4 && z <= 20.0) {
+    return GROUND_Y;
+  }
+
+  // Front Pedestrian Stairs #2 (Drop-Off +1.80m -> Ground Lobby +2.40m, Z: 20.0..21.6)
+  if (x >= -4.8 && x <= 4.8 && z > 20.0 && z <= 21.6) {
+    const t = 1 - (z - 20.0) / 1.6;
+    return DROP_OFF_Y + THREE.MathUtils.clamp(t, 0, 1) * (GROUND_Y - DROP_OFF_Y);
+  }
+
+  // Left Wheelchair Ramp (-X side, X: -15.5..-5.5, Z: 19.8..22.2 -> slopes +1.80m..+2.40m)
+  if (x >= -15.5 && x <= -5.5 && z >= 19.8 && z <= 22.2) {
+    const t = (x - -15.5) / 10.0;
+    return DROP_OFF_Y + THREE.MathUtils.clamp(t, 0, 1) * (GROUND_Y - DROP_OFF_Y);
+  }
+
+  // Elevated Drop-Off Podium Deck (Y = +1.80m)
   if (x >= -22.5 && x <= 23.2 && z >= -20.0 && z <= 27.5) {
-    return PODIUM_Y;
+    return DROP_OFF_Y;
   }
 
-  // East ascending concrete ramp (X: +16.6..+22.4, Z: 27.5..38.5)
+  // Front Pedestrian Stairs #1 (Parking 0.0 -> Drop-Off +1.80m, X: -6.5..-1.5, Z: 27.5..29.8)
+  if (x >= -6.5 && x <= -1.5 && z > 27.5 && z <= 29.8) {
+    const t = 1 - (z - 27.5) / 2.3;
+    return THREE.MathUtils.clamp(t, 0, 1) * DROP_OFF_Y;
+  }
+
+  // East ascending concrete vehicle ramp (X: +16.6..+22.4, Z: 27.5..38.5)
   if (x >= 16.6 && x <= 22.4 && z > 27.5 && z <= 38.5) {
-    const t = 1 - (z - 27.5) / (38.5 - 27.5);
-    return THREE.MathUtils.clamp(t, 0, 1) * PODIUM_Y;
+    const t = 1 - (z - 27.5) / 11.0;
+    return THREE.MathUtils.clamp(t, 0, 1) * DROP_OFF_Y;
   }
 
-  // West descent concrete ramp (X: -25.6..-22.4, Z: 27.5..38.5)
+  // West descent concrete vehicle ramp (X: -25.6..-22.4, Z: 27.5..38.5)
   if (x >= -25.6 && x <= -22.4 && z > 27.5 && z <= 38.5) {
-    const t = 1 - (z - 27.5) / (38.5 - 27.5);
-    return THREE.MathUtils.clamp(t, 0, 1) * PODIUM_Y;
+    const t = 1 - (z - 27.5) / 11.0;
+    return THREE.MathUtils.clamp(t, 0, 1) * DROP_OFF_Y;
   }
 
   return 0;
 }
 
 /**
- * Clamps free WASD / Orbit camera position inside valid walkable bounds for Lantai 7 or Exterior.
+ * Clamps free WASD / Orbit camera position inside valid walkable bounds for all 4 levels.
  */
 export function clampCameraPosition(
   pos: THREE.Vector3,
@@ -55,31 +102,44 @@ export function clampCameraPosition(
       return;
     }
 
-    pos.x = THREE.MathUtils.clamp(pos.x, -L7_HALF_X, L7_HALF_X);
-    pos.z = THREE.MathUtils.clamp(pos.z, -L7_HALF_Z, L7_HALF_Z);
+    pos.x = THREE.MathUtils.clamp(pos.x, -FLOOR_HALF_X, FLOOR_HALF_X);
+    pos.z = THREE.MathUtils.clamp(pos.z, -FLOOR_HALF_Z, FLOOR_HALF_Z);
     pos.y = THREE.MathUtils.clamp(pos.y, FLOOR7_Y + 0.9, FLOOR7_Y + CEILING_H - 0.25);
+    pushOutOfCore(pos);
+    return;
+  }
 
-    // Push camera out of solid Central Core box if overlapping
-    if (
-      pos.x > CORE_X_MIN &&
-      pos.x < CORE_X_MAX &&
-      pos.z > CORE_Z_MIN &&
-      pos.z < CORE_Z_MAX
-    ) {
-      const dxMin = Math.abs(pos.x - CORE_X_MIN);
-      const dxMax = Math.abs(CORE_X_MAX - pos.x);
-      const dzMin = Math.abs(pos.z - CORE_Z_MIN);
-      const dzMax = Math.abs(CORE_Z_MAX - pos.z);
-      const best = Math.min(dxMin, dxMax, dzMin, dzMax);
-      if (best === dxMin) pos.x = CORE_X_MIN;
-      else if (best === dxMax) pos.x = CORE_X_MAX;
-      else if (best === dzMin) pos.z = CORE_Z_MIN;
-      else pos.z = CORE_Z_MAX;
+  if (mode === "LOWER_GROUND") {
+    pos.x = THREE.MathUtils.clamp(pos.x, -FLOOR_HALF_X, FLOOR_HALF_X + 0.6);
+    pos.z = THREE.MathUtils.clamp(pos.z, -FLOOR_HALF_Z, FLOOR_HALF_Z);
+    pos.y = THREE.MathUtils.clamp(
+      pos.y,
+      LOWER_GROUND_Y + 0.9,
+      LOWER_GROUND_Y + LG_CEILING_H - 0.25,
+    );
+    pushOutOfCore(pos);
+    return;
+  }
+
+  if (mode === "GROUND_LOBBY") {
+    // Allow seamless walk from front drop-off (+26m) into interior Ground Lobby (-16.45m)
+    pos.x = THREE.MathUtils.clamp(pos.x, -FLOOR_HALF_X, FLOOR_HALF_X);
+    pos.z = THREE.MathUtils.clamp(pos.z, -FLOOR_HALF_Z, 28.0);
+    if (pos.z <= 17.2) {
+      pos.y = THREE.MathUtils.clamp(
+        pos.y,
+        GROUND_Y + 0.9,
+        GROUND_Y + GROUND_CEILING_H - 0.35,
+      );
+      pushOutOfCore(pos);
+    } else {
+      const groundY = getExteriorGroundY(pos.x, pos.z);
+      pos.y = THREE.MathUtils.clamp(pos.y, groundY + 1.4, 24);
     }
     return;
   }
 
-  // Exterior & Ground Lobby (elevation-aware for podium deck + concrete ramps)
+  // Exterior (elevation-aware for podium deck, ramps & front stairs)
   pos.x = THREE.MathUtils.clamp(pos.x, -120, 120);
   pos.z = THREE.MathUtils.clamp(pos.z, -80, 130);
   const groundY = getExteriorGroundY(pos.x, pos.z);

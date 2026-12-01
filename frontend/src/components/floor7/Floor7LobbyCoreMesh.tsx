@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { BpjsLogo3D } from "@/components/shared/BpjsLogo3D";
 import { CEILING_H, FLOOR7_Y } from "@/data/buildingConfig";
 import { getBeveledPadGeometry, getCachedTubeGeometry } from "@/lib/geometries";
 import {
@@ -97,20 +98,6 @@ export function Floor7LobbyCoreMesh({
   const oakTex = useMemo(() => getLightOakTexture(), []);
   const walnutTex = useMemo(() => getWalnutTexture(), []);
   const hexTex = useMemo(() => getHexagonalFrostedGlassTexture(), []);
-
-  const bpjsLogoTex = useMemo(
-    () =>
-      createSignTexture("BPJS Ketenagakerjaan", {
-        width: 768,
-        height: 192,
-        bg: "#f8fafc",
-        fg: "#0f766e",
-        border: "#10b981",
-        fontSize: 48,
-        subText: "GRHA BPJAMSOSTEK · LANTAI 7 RPT",
-      }),
-    [],
-  );
 
   const floor07Tex = useMemo(
     () =>
@@ -382,12 +369,13 @@ export function Floor7LobbyCoreMesh({
             <boxGeometry args={[1.56, 0.39, 0.024]} />
             <meshStandardMaterial color="#ffffff" roughness={0.2} />
           </mesh>
-          {bpjsLogoTex && (
-            <mesh position={[0, 0, 0.036]}>
-              <planeGeometry args={[1.52, 0.36]} />
-              <meshBasicMaterial map={bpjsLogoTex} polygonOffset polygonOffsetFactor={-2} />
-            </mesh>
-          )}
+          <BpjsLogo3D
+            position={[0, 0.01, 0.036]}
+            scale={0.31}
+            depth={0.45}
+            backlit
+            isDaylight={isDaylight}
+          />
         </group>
       </group>
 

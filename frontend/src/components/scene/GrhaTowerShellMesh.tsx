@@ -20,10 +20,10 @@ import {
   getChamferedRingGeometry,
   getRecessedCrownFrameGeometry,
 } from "@/lib/geometries";
+import { BpjsLogo3D } from "@/components/shared/BpjsLogo3D";
 import {
   getAcpSilverCladdingTexture,
   getCalacattaMarbleTexture,
-  getCrownLogoTexture,
   getCurtainWallGlassTexture,
   getCurtainWallNightEmissiveTexture,
   getLightOakTexture,
@@ -80,7 +80,6 @@ export function GrhaTowerShellMesh({
   const upperGlassTex = useMemo(() => getCurtainWallGlassTexture(isDaylight, 5), [isDaylight]);
   const lowerEmissiveTex = useMemo(() => getCurtainWallNightEmissiveTexture(4), []);
   const upperEmissiveTex = useMemo(() => getCurtainWallNightEmissiveTexture(5), []);
-  const crownLogoTex = useMemo(() => getCrownLogoTexture(isDaylight), [isDaylight]);
   const groundMarbleTex = useMemo(() => getCalacattaMarbleTexture(), []);
   const oakTex = useMemo(() => getLightOakTexture(), []);
 
@@ -608,24 +607,15 @@ export function GrhaTowerShellMesh({
                   metalness={0.28}
                 />
               </mesh>
-              {crownLogoTex && (
-                <mesh
-                  position={[0, upperTopY + logoBandH / 2, zSign * (outerHalf + 0.015)]}
-                  rotation={[0, zSign > 0 ? 0 : Math.PI, 0]}
-                >
-                  <planeGeometry args={[12.8, 1.85]} />
-                  <meshStandardMaterial
-                    map={crownLogoTex}
-                    emissiveMap={crownLogoTex}
-                    emissive="#ffffff"
-                    emissiveIntensity={isDaylight ? 0.08 : 0.78}
-                    roughness={0.34}
-                    metalness={0.15}
-                    polygonOffset
-                    polygonOffsetFactor={-2}
-                  />
-                </mesh>
-              )}
+              {/* True 3D Official BPJS Ketenagakerjaan Crown Logo (South & North) */}
+              <BpjsLogo3D
+                position={[0, upperTopY + logoBandH / 2, zSign * (outerHalf + 0.02)]}
+                rotation={[0, zSign > 0 ? 0 : Math.PI, 0]}
+                scale={1.58}
+                depth={1.4}
+                backlit={!isDaylight}
+                isDaylight={isDaylight}
+              />
 
               {/* Recessed Aqua-Teal Crown Glass behind V-Truss (Y: 51.35 .. 55.20) */}
               <mesh position={[0, crownArchBaseY + 1.9, zSign * (glassPlaneOffset - 0.08)]}>

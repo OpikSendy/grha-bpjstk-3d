@@ -2,14 +2,25 @@ export const TOWER_W = 34;
 export const TOWER_D = 34;
 export const TOWER_OUTER_W = 35.0;
 export const CHAMFER_SIZE = 2.4;
-export const PODIUM_Y = 1.8;
+
+// 4-Level Vertical Elevation Contract (Floor 7 locked at 26.60m)
+export const LOWER_GROUND_Y = -1.2;
+export const LG_CEILING_H = 3.2;
+export const DROP_OFF_Y = 1.8;
+export const PODIUM_Y = DROP_OFF_Y; // Backward-compatible alias
+export const GROUND_Y = 2.4;
+export const GROUND_CEILING_H = 4.8;
 export const PODIUM_TOP_Y = 11.4;
 export const FLOOR_H = 3.8;
 export const FLOOR7_Y = 26.6;
 export const CEILING_H = 3.2;
 export const TOTAL_FLOORS = 12;
 
-export type ViewFloorMode = "EXTERIOR" | "GROUND_LOBBY" | "FLOOR_7_RPT";
+export type ViewFloorMode =
+  | "EXTERIOR"
+  | "LOWER_GROUND"
+  | "GROUND_LOBBY"
+  | "FLOOR_7_RPT";
 
 export type ZoneId =
   | "EXTERIOR_OVERVIEW"
@@ -17,6 +28,13 @@ export type ZoneId =
   | "EXTERIOR_REAR"
   | "EXTERIOR_ROOFTOP"
   | "GROUND_LOBBY"
+  | "GF_PELAYANAN"
+  | "GF_WAITING_RECEPTION"
+  | "GF_MANDIRI"
+  | "LG_MASJID"
+  | "LG_LIFT_CORE"
+  | "LG_WUDHU_TOILET"
+  | "LG_SMOKING_ACCESS"
   | "L7_LOBBY"
   | "L7_LIFT_CORE"
   | "L7_PSI_1"
@@ -47,6 +65,8 @@ export interface ZoneCameraPreset {
   fov: number;
 }
 
+const EYE_LG = LOWER_GROUND_Y + 1.65;
+const EYE_GF = GROUND_Y + 1.7;
 const EYE_L7 = FLOOR7_Y + 1.65;
 
 export const ZONE_CAMERA_PRESETS: Record<ZoneId, ZoneCameraPreset> = {
@@ -86,15 +106,84 @@ export const ZONE_CAMERA_PRESETS: Record<ZoneId, ZoneCameraPreset> = {
     target: [2, 48, 0],
     fov: 48,
   },
+
+  // Ground Lobby (Y = +2.40m)
   GROUND_LOBBY: {
     id: "GROUND_LOBBY",
-    label: "Drop-Off Podium & Lobby Dasar",
-    shortLabel: "Lobby Dasar",
+    label: "Ground Lobby · Pintu Utama & Bank 4 Lift",
+    shortLabel: "Lobby Utama",
     floor: "GROUND_LOBBY",
-    position: [0, PODIUM_Y + 2.0, 26.2],
-    target: [0, PODIUM_Y + 2.4, 15.0],
-    fov: 54,
+    position: [0.0, EYE_GF, 15.6],
+    target: [0.0, GROUND_Y + 1.6, 2.2],
+    fov: 56,
   },
+  GF_PELAYANAN: {
+    id: "GF_PELAYANAN",
+    label: "Ground Lobby · Pelayanan Cabang BPJSTK",
+    shortLabel: "Pelayanan Cabang",
+    floor: "GROUND_LOBBY",
+    position: [5.4, EYE_GF, 11.8],
+    target: [12.4, GROUND_Y + 1.25, 4.8],
+    fov: 56,
+  },
+  GF_WAITING_RECEPTION: {
+    id: "GF_WAITING_RECEPTION",
+    label: "Ground Lobby · Ruang Tunggu & Resepsionis",
+    shortLabel: "Resepsionis",
+    floor: "GROUND_LOBBY",
+    position: [-5.6, EYE_GF, 14.2],
+    target: [-11.5, GROUND_Y + 1.1, 6.2],
+    fov: 56,
+  },
+  GF_MANDIRI: {
+    id: "GF_MANDIRI",
+    label: "Ground Lobby · Bank Mandiri KCP & ATM",
+    shortLabel: "Bank Mandiri",
+    floor: "GROUND_LOBBY",
+    position: [-8.2, EYE_GF, 2.2],
+    target: [-12.2, GROUND_Y + 1.25, -7.8],
+    fov: 56,
+  },
+
+  // Lower Ground (Y = -1.20m)
+  LG_MASJID: {
+    id: "LG_MASJID",
+    label: "Lantai LG · Masjid Grha BPJSTK",
+    shortLabel: "Masjid LG",
+    floor: "LOWER_GROUND",
+    position: [0.0, EYE_LG, 5.8],
+    target: [0.0, LOWER_GROUND_Y + 1.25, 13.8],
+    fov: 58,
+  },
+  LG_LIFT_CORE: {
+    id: "LG_LIFT_CORE",
+    label: "Lantai LG · Serambi 4 Lift & Lorong",
+    shortLabel: "Lift LG",
+    floor: "LOWER_GROUND",
+    position: [0.0, EYE_LG, 8.2],
+    target: [0.0, LOWER_GROUND_Y + 1.4, 1.8],
+    fov: 58,
+  },
+  LG_WUDHU_TOILET: {
+    id: "LG_WUDHU_TOILET",
+    label: "Lantai LG · Wudhu & Toilet Terpisah",
+    shortLabel: "Wudhu & Toilet",
+    floor: "LOWER_GROUND",
+    position: [-10.5, EYE_LG, 10.5],
+    target: [-14.8, LOWER_GROUND_Y + 1.15, 10.5],
+    fov: 56,
+  },
+  LG_SMOKING_ACCESS: {
+    id: "LG_SMOKING_ACCESS",
+    label: "Lantai LG · Area Merokok & Akses Parkir Dinas",
+    shortLabel: "Smoking & Dinas",
+    floor: "LOWER_GROUND",
+    position: [11.2, EYE_LG, 11.2],
+    target: [15.4, LOWER_GROUND_Y + 1.1, 7.0],
+    fov: 56,
+  },
+
+  // Lantai 7 RPT IT (Y = +26.60m — locked)
   L7_LOBBY: {
     id: "L7_LOBBY",
     label: "Lantai 7 · Lobby & Security Marmer",

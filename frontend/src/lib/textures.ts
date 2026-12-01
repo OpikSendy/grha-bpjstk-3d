@@ -464,6 +464,155 @@ export function getCrownLogoTexture(isDaylight = true): THREE.CanvasTexture | nu
   return tex;
 }
 
+const BPJS_LOGO_ASSET_URL = "/assets/bpjs-logo.png";
+
+function drawProceduralBpjsWordmark(
+  g: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  mode: "color" | "depth" | "light",
+): void {
+  g.clearRect(0, 0, w, h);
+  g.textAlign = "left";
+  g.textBaseline = "middle";
+
+  const bpjsColor =
+    mode === "depth" ? "#263646" : mode === "light" ? "#86efac" : "#39b54a";
+  const subColor =
+    mode === "depth" ? "#1e2c3a" : mode === "light" ? "#f8fafc" : "#00a8e1";
+
+  g.fillStyle = bpjsColor;
+  g.font = '800 132px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+  g.fillText("BPJS", 14, h * 0.34);
+
+  g.fillStyle = subColor;
+  g.font = '700 102px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+  g.fillText("Ketenagakerjaan", 14, h * 0.76, w - 28);
+}
+
+/**
+ * Loads the cropped right-side official typography ("BPJS / Ketenagakerjaan") directly from
+ * `/assets/bpjs-logo.png` into a cached CanvasTexture (instant fallback on frame 0, 0 Suspense block).
+ * Supports "color" (official green/cyan), "depth" (extrusion side shade), and "light" (dark-surface variant).
+ */
+export function getBpjsOfficialWordmarkTexture(
+  mode: "color" | "depth" | "light" = "color",
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = `bpjs_official_wordmark_v3_${mode}`;
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const w = 1024;
+  const h = 320;
+  const [c, g] = makeCanvas(w, h);
+  if (g) {
+    drawProceduralBpjsWordmark(g, w, h, mode);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+
+  if (typeof Image !== "undefined" && g) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      // Crop typography region (X: 31.8% .. 100% of full horizontal logo)
+      const sx = Math.floor(img.naturalWidth * 0.318);
+      const sw = img.naturalWidth - sx;
+      const sh = img.naturalHeight;
+
+      g.clearRect(0, 0, w, h);
+      g.drawImage(img, sx, 0, sw, sh, 8, 12, w - 16, h - 24);
+
+      // Auto-strip solid white background if present, and tint for "depth" / "light" modes
+      try {
+        const imgData = g.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const hasWhiteBg = d[3] > 200 && d[0] > 240 && d[1] > 240 && d[2] > 240;
+
+        if (hasWhiteBg || mode !== "color") {
+          for (let i = 0; i < d.length; i += 4) {
+            const a = d[i + 3];
+            if (a < 20) continue;
+            const r = d[i];
+            const gr = d[i + 1];
+            const b = d[i + 2];
+
+            if (hasWhiteBg && r > 238 && gr > 238 && b > 238) {
+              d[i + 3] = 0;
+              continue;
+            }
+            if (mode === "depth") {
+              d[i] = Math.round(r * 0.38);
+              d[i + 1] = Math.round(gr * 0.42);
+              d[i + 2] = Math.round(b * 0.46);
+            } else if (mode === "light") {
+              // Brighten slightly for dark backgrounds while preserving green/cyan identity
+              d[i] = Math.min(255, Math.round(r * 1.15 + 32));
+              d[i + 1] = Math.min(255, Math.round(gr * 1.15 + 32));
+              d[i + 2] = Math.min(255, Math.round(b * 1.12 + 32));
+            }
+          }
+          g.putImageData(imgData, 0, 0);
+        }
+      } catch {
+        // Keep clean drawn image if canvas readback is restricted
+      }
+
+      tex.needsUpdate = true;
+    };
+    img.src = BPJS_LOGO_ASSET_URL;
+  }
+
+  return tex;
+}
+
+/**
+ * Full horizontal official BPJS Ketenagakerjaan logo loaded from `/assets/bpjs-logo.png`
+ * (for flat signage, digital screens, and service counter backdrops).
+ */
+export function getBpjsFullLogoTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "bpjs_official_full_logo_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const w = 1024;
+  const h = 256;
+  const [c, g] = makeCanvas(w, h);
+  if (g) {
+    drawProceduralBpjsWordmark(g, w, h, "color");
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+
+  if (typeof Image !== "undefined" && g) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      g.clearRect(0, 0, w, h);
+      const scale = Math.min((w - 24) / img.naturalWidth, (h - 24) / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      g.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      tex.needsUpdate = true;
+    };
+    img.src = BPJS_LOGO_ASSET_URL;
+  }
+
+  return tex;
+}
+
 /**
  * Grooved horizontal terracotta masonry/cladding texture for the "Grha bpjamsostek" monument wall.
  */
@@ -542,96 +691,80 @@ export function getReliefLetteringTexture(
  * Curved monolithic BPJS Ketenagakerjaan Pylon Sign graphic panel (white emblem header,
  * vibrant emerald center, angled yellow-blue corporate swoosh at base).
  */
+/**
+ * Curved monolithic BPJS Ketenagakerjaan Pylon Sign graphic panel:
+ * Clean curved white upper header (hosts real 3D extruded emblem), official #39b54a green center,
+ * and angled #00a8e1 cyan + #d4e119 lime-yellow ribbons at base.
+ */
 export function getMonolithPylonPanelTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
-  const key = "bpjs_monolith_pylon_panel_v3";
+  const key = "bpjs_monolith_pylon_panel_v4";
   const hit = texCache.get(key);
   if (hit) return hit;
 
   const [c, g] = makeCanvas(384, 1024);
   if (g) {
-    // Vibrant BPJS green body
-    g.fillStyle = "#16a34a";
+    // Official BPJS green body
+    g.fillStyle = "#39b54a";
     g.fillRect(0, 0, 384, 1024);
 
-    // Sweeping white upper header curve
+    // Clean sweeping white upper header curve (true 3D emblem mounts over this zone)
     g.fillStyle = "#f8fafc";
     g.beginPath();
     g.moveTo(0, 0);
     g.lineTo(384, 0);
-    g.lineTo(384, 240);
-    g.quadraticCurveTo(192, 330, 0, 290);
+    g.lineTo(384, 260);
+    g.quadraticCurveTo(192, 340, 0, 300);
     g.closePath();
     g.fill();
 
-    // BPJS circular emblem inside white upper curve
-    const ex = 192;
-    const ey = 148;
-    g.lineWidth = 18;
-    g.strokeStyle = "#16a34a";
-    g.beginPath();
-    g.arc(ex, ey, 68, 0, Math.PI * 2);
-    g.stroke();
-
-    g.lineWidth = 13;
-    g.strokeStyle = "#eab308";
-    g.beginPath();
-    g.arc(ex, ey, 44, -Math.PI * 0.28, Math.PI * 0.88);
-    g.stroke();
-
+    // Subtle lime accent divider curve beneath white header
+    g.strokeStyle = "#d4e119";
     g.lineWidth = 10;
-    g.strokeStyle = "#0284c7";
     g.beginPath();
-    g.arc(ex, ey, 26, 0, Math.PI * 2);
+    g.moveTo(0, 304);
+    g.quadraticCurveTo(192, 344, 384, 264);
     g.stroke();
 
-    // Bold white corporate text in emerald center
+    // Bold white corporate typography in green center
     g.fillStyle = "#ffffff";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.font = '800 54px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    g.fillText("BPJS", 192, 415);
+    g.font = '800 58px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("BPJS", 192, 425);
     g.font = '700 33px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    g.fillText("Ketenagakerjaan", 192, 472);
+    g.fillText("Ketenagakerjaan", 192, 482);
 
-    g.fillStyle = "rgba(255,255,255,0.45)";
-    g.fillRect(58, 520, 268, 3);
+    g.fillStyle = "rgba(255,255,255,0.48)";
+    g.fillRect(58, 530, 268, 3);
 
     g.fillStyle = "#ecfdf5";
     g.font = '700 25px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    g.fillText("KANTOR PUSAT", 192, 576);
+    g.fillText("KANTOR PUSAT", 192, 586);
     g.font = '600 22px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    g.fillText("Grha bpjamsostek", 192, 616);
+    g.fillText("Grha bpjamsostek", 192, 626);
 
-    // Sweeping lower blue & lime-yellow diagonal ribbons
-    g.fillStyle = "#0284c7";
+    // Sweeping lower cyan-blue & lime-yellow diagonal ribbons
+    g.fillStyle = "#00a8e1";
     g.beginPath();
     g.moveTo(0, 775);
     g.quadraticCurveTo(192, 710, 384, 650);
-    g.lineTo(384, 835);
-    g.quadraticCurveTo(192, 895, 0, 940);
+    g.lineTo(384, 845);
+    g.quadraticCurveTo(192, 905, 0, 945);
     g.closePath();
     g.fill();
 
-    g.fillStyle = "#d9f99d";
+    g.fillStyle = "#d4e119";
     g.beginPath();
-    g.moveTo(0, 915);
-    g.quadraticCurveTo(192, 865, 384, 800);
-    g.lineTo(384, 1024);
-    g.lineTo(0, 1024);
-    g.closePath();
-    g.fill();
-
-    g.fillStyle = "#eab308";
-    g.beginPath();
-    g.moveTo(0, 955);
-    g.quadraticCurveTo(192, 915, 384, 860);
+    g.moveTo(0, 920);
+    g.quadraticCurveTo(192, 875, 384, 810);
     g.lineTo(384, 1024);
     g.lineTo(0, 1024);
     g.closePath();
     g.fill();
   }
   const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   tex.needsUpdate = true;
   texCache.set(key, tex);

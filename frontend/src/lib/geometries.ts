@@ -311,6 +311,71 @@ export function getCurvedPylonSlabGeometry(
   return g;
 }
 
+export interface BpjsEmblemGeometrySet {
+  leafGeo: THREE.BufferGeometry;
+  swooshGeo: THREE.BufferGeometry;
+  crescentGeo: THREE.BufferGeometry;
+}
+
+/**
+ * True 3D beveled ExtrudeGeometry set for the official BPJS Ketenagakerjaan emblem:
+ * - Left organic green leaf (#39b54a)
+ * - Center sweeping lime-yellow ribbon (#d4e119)
+ * - Right cyan-blue crescent (#00a8e1)
+ * Normalized to height = 1.0m centered at (0, 0), front extrusion along +Z.
+ */
+export function getBpjsEmblemGeometries(): BpjsEmblemGeometrySet {
+  const leafKey = "bpjs_emblem_leaf_v3";
+  const swooshKey = "bpjs_emblem_swoosh_v3";
+  const crescentKey = "bpjs_emblem_crescent_v3";
+
+  let leafGeo = geomCache.get(leafKey);
+  let swooshGeo = geomCache.get(swooshKey);
+  let crescentGeo = geomCache.get(crescentKey);
+
+  const extrudeOpts: THREE.ExtrudeGeometryOptions = {
+    depth: 0.085,
+    bevelEnabled: true,
+    bevelThickness: 0.014,
+    bevelSize: 0.011,
+    bevelSegments: 2,
+    curveSegments: 24,
+  };
+
+  if (!leafGeo) {
+    const s = new THREE.Shape();
+    s.moveTo(-0.34, -0.37);
+    s.bezierCurveTo(-0.62, -0.17, -0.64, 0.34, 0.07, 0.37);
+    s.bezierCurveTo(0.05, 0.06, -0.09, -0.22, -0.34, -0.37);
+    s.closePath();
+    leafGeo = new THREE.ExtrudeGeometry(s, extrudeOpts);
+    geomCache.set(leafKey, leafGeo);
+  }
+
+  if (!swooshGeo) {
+    const s = new THREE.Shape();
+    s.moveTo(-0.47, -0.5);
+    s.bezierCurveTo(-0.02, -0.32, 0.2, 0.06, 0.21, 0.5);
+    s.lineTo(0.33, 0.5);
+    s.bezierCurveTo(0.32, 0.02, 0.06, -0.38, -0.47, -0.5);
+    s.closePath();
+    swooshGeo = new THREE.ExtrudeGeometry(s, extrudeOpts);
+    geomCache.set(swooshKey, swooshGeo);
+  }
+
+  if (!crescentGeo) {
+    const s = new THREE.Shape();
+    s.moveTo(-0.12, -0.44);
+    s.bezierCurveTo(0.28, -0.48, 0.61, -0.14, 0.45, 0.21);
+    s.bezierCurveTo(0.39, -0.11, 0.18, -0.35, -0.12, -0.44);
+    s.closePath();
+    crescentGeo = new THREE.ExtrudeGeometry(s, extrudeOpts);
+    geomCache.set(crescentKey, crescentGeo);
+  }
+
+  return { leafGeo, swooshGeo, crescentGeo };
+}
+
 export function getCachedTubeGeometry(
   key: string,
   points: Array<[number, number, number]>,

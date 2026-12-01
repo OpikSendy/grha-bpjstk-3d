@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import { BpjsLogo3D } from "@/components/shared/BpjsLogo3D";
 import { CCTV_CAMERAS, CctvId, PODIUM_Y } from "@/data/buildingConfig";
 import { getCurvedPylonSlabGeometry } from "@/lib/geometries";
 import {
@@ -633,6 +634,24 @@ export function GrhaGateAndSignageMesh({
             </mesh>
           </>
         )}
+        {/* True 3D Official BPJS Emblem protruding from Curved White Pylon Header (Front & Back) */}
+        <BpjsLogo3D
+          emblemOnly
+          position={[0, 4.34, 0.32]}
+          scale={0.78}
+          depth={0.9}
+          backlit={!isDaylight}
+          isDaylight={isDaylight}
+        />
+        <BpjsLogo3D
+          emblemOnly
+          position={[0, 4.34, -0.32]}
+          rotation={[0, Math.PI, 0]}
+          scale={0.78}
+          depth={0.9}
+          backlit={!isDaylight}
+          isDaylight={isDaylight}
+        />
         {/* Rounded Manicured Green Hedge Bed at Pylon Base (matching image_9957ae.jpg) */}
         <mesh position={[0, 0.32, 0.72]} castShadow receiveShadow>
           <boxGeometry args={[2.35, 0.56, 0.76]} />
