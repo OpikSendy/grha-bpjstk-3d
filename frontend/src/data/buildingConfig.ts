@@ -1,5 +1,9 @@
 export const TOWER_W = 34;
 export const TOWER_D = 34;
+export const TOWER_OUTER_W = 35.0;
+export const CHAMFER_SIZE = 2.4;
+export const PODIUM_Y = 1.8;
+export const PODIUM_TOP_Y = 11.4;
 export const FLOOR_H = 3.8;
 export const FLOOR7_Y = 26.6;
 export const CEILING_H = 3.2;
@@ -10,6 +14,8 @@ export type ViewFloorMode = "EXTERIOR" | "GROUND_LOBBY" | "FLOOR_7_RPT";
 export type ZoneId =
   | "EXTERIOR_OVERVIEW"
   | "EXTERIOR_GATE"
+  | "EXTERIOR_REAR"
+  | "EXTERIOR_ROOFTOP"
   | "GROUND_LOBBY"
   | "L7_LOBBY"
   | "L7_LIFT_CORE"
@@ -55,20 +61,38 @@ export const ZONE_CAMERA_PRESETS: Record<ZoneId, ZoneCameraPreset> = {
   },
   EXTERIOR_GATE: {
     id: "EXTERIOR_GATE",
-    label: "Gerbang Utama & Pos Satpam",
+    label: "Gerbang Utama, Ramp & Monumen",
     shortLabel: "Gerbang",
     floor: "EXTERIOR",
-    position: [19, 3.2, 68],
-    target: [6, 3.0, 44],
+    position: [19, 3.4, 68],
+    target: [4, 4.0, 36],
     fov: 52,
+  },
+  EXTERIOR_REAR: {
+    id: "EXTERIOR_REAR",
+    label: "Tampak Belakang · Jl. Komp. Polri",
+    shortLabel: "Belakang",
+    floor: "EXTERIOR",
+    position: [-14, 7.5, -52],
+    target: [0, 22, -8],
+    fov: 54,
+  },
+  EXTERIOR_ROOFTOP: {
+    id: "EXTERIOR_ROOFTOP",
+    label: "Atap Menara & Sayap Skylight",
+    shortLabel: "Atap",
+    floor: "EXTERIOR",
+    position: [34, 74, 42],
+    target: [2, 48, 0],
+    fov: 48,
   },
   GROUND_LOBBY: {
     id: "GROUND_LOBBY",
-    label: "Drop-Off Kanopi & Lobby Dasar",
+    label: "Drop-Off Podium & Lobby Dasar",
     shortLabel: "Lobby Dasar",
     floor: "GROUND_LOBBY",
-    position: [0, 2.3, 30],
-    target: [0, 3.0, 14],
+    position: [0, PODIUM_Y + 2.0, 26.2],
+    target: [0, PODIUM_Y + 2.4, 15.0],
     fov: 54,
   },
   L7_LOBBY: {
@@ -289,7 +313,7 @@ export const CCTV_CAMERAS: Record<CctvId, CctvCameraSpec> = {
     label: "CAM-04 · Gerbang Gatot Subroto",
     zoneLabel: "Akses Utama & Parkir",
     position: [14.5, 4.6, 54.0],
-    lookAt: [0.0, 1.8, 34.0],
+    lookAt: [0.0, 2.2, 32.0],
     fov: 64,
   },
 };

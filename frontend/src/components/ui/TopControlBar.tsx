@@ -264,7 +264,14 @@ export function TopControlBar({
             );
           })
         ) : (
-          (["EXTERIOR_OVERVIEW", "EXTERIOR_GATE", "GROUND_LOBBY", "L7_LOBBY"] as ZoneId[]).map((zId) => {
+          ([
+            "EXTERIOR_OVERVIEW",
+            "EXTERIOR_GATE",
+            "GROUND_LOBBY",
+            "EXTERIOR_REAR",
+            "EXTERIOR_ROOFTOP",
+            "L7_LOBBY",
+          ] as ZoneId[]).map((zId) => {
             const p = ZONE_CAMERA_PRESETS[zId];
             return (
               <button

@@ -2,7 +2,7 @@
 
 import React, { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { FLOOR7_Y, FLOOR_H, TOTAL_FLOORS, TOWER_D, TOWER_W, ViewFloorMode } from "@/data/buildingConfig";
+import { FLOOR7_Y, FLOOR_H, PODIUM_Y, TOTAL_FLOORS, TOWER_D, TOWER_W, ViewFloorMode } from "@/data/buildingConfig";
 import { createSignTexture, getCalacattaMarbleTexture, getLightOakTexture } from "@/lib/textures";
 
 interface GrhaTowerShellMeshProps {
@@ -129,27 +129,27 @@ export function GrhaTowerShellMesh({
   return (
     <group>
       {/* ==================== 1. BASE PODIUM & GROUND LOBBY ==================== */}
-      {/* Base Concrete Plinth */}
-      <mesh position={[0, 0.18, 0]} receiveShadow>
-        <boxGeometry args={[TOWER_W + 0.8, 0.36, TOWER_D + 0.8]} />
+      {/* Semi-Basement Foundation Plinth (Y: 0 .. PODIUM_Y) */}
+      <mesh position={[0, PODIUM_Y / 2, 0]} receiveShadow>
+        <boxGeometry args={[TOWER_W + 0.8, PODIUM_Y, TOWER_D + 0.8]} />
         <meshStandardMaterial color="#b4bcc6" roughness={0.78} />
       </mesh>
-      {/* Ground Lobby Calacatta Interior Floor & Warm Backdrop */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.37, 0]} receiveShadow>
+      {/* Ground Lobby Calacatta Interior Floor & Warm Backdrop on Elevated Podium */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, PODIUM_Y + 0.02, 0]} receiveShadow>
         <planeGeometry args={[TOWER_W - 0.6, TOWER_D - 0.6]} />
         <meshStandardMaterial map={groundMarbleTex || undefined} color="#f8fafc" roughness={0.18} />
       </mesh>
-      <mesh position={[0, 2.2, 6.0]} receiveShadow>
+      <mesh position={[0, PODIUM_Y + 2.1, 6.0]} receiveShadow>
         <boxGeometry args={[14.0, 4.2, 0.35]} />
         <meshStandardMaterial map={groundMarbleTex || undefined} color="#f1f5f9" roughness={0.22} />
       </mesh>
-      <mesh position={[0, 1.05, 8.5]} castShadow>
+      <mesh position={[0, PODIUM_Y + 0.55, 8.5]} castShadow>
         <boxGeometry args={[3.8, 1.05, 0.85]} />
         <meshStandardMaterial map={oakTex || undefined} color="#d6b484" roughness={0.48} />
       </mesh>
 
-      {/* Ground Drop-Off Canopy (South / Gatot Subroto Side: Z = +17 .. +23.2) */}
-      <group position={[0, 0, halfD]}>
+      {/* Ground Drop-Off Canopy on Elevated Podium (South / Gatot Subroto Side: Z = +17 .. +23.2) */}
+      <group position={[0, PODIUM_Y, halfD]}>
         <mesh position={[0, 4.55, 3.1]} castShadow receiveShadow>
           <boxGeometry args={[14.4, 0.42, 6.2]} />
           <meshStandardMaterial color={pierColor} metalness={0.55} roughness={0.32} />

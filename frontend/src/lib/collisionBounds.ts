@@ -1,5 +1,12 @@
 import * as THREE from "three";
-import { CEILING_H, FLOOR7_Y, TOWER_D, TOWER_W, ViewFloorMode } from "@/data/buildingConfig";
+import {
+  CEILING_H,
+  FLOOR7_Y,
+  PODIUM_Y,
+  TOWER_D,
+  TOWER_W,
+  ViewFloorMode,
+} from "@/data/buildingConfig";
 
 const L7_HALF_X = TOWER_W / 2 - 0.55; // 16.45
 const L7_HALF_Z = TOWER_D / 2 - 0.55; // 16.45
@@ -9,6 +16,30 @@ const CORE_X_MIN = -5.0;
 const CORE_X_MAX = 5.0;
 const CORE_Z_MIN = -6.0;
 const CORE_Z_MAX = 1.8;
+
+/**
+ * Returns local exterior ground elevation (m) for elevated podium deck & east/west ramps.
+ */
+export function getExteriorGroundY(x: number, z: number): number {
+  // Elevated podium deck & drop-off forecourt
+  if (x >= -22.5 && x <= 23.2 && z >= -20.0 && z <= 27.5) {
+    return PODIUM_Y;
+  }
+
+  // East ascending concrete ramp (X: +16.6..+22.4, Z: 27.5..38.5)
+  if (x >= 16.6 && x <= 22.4 && z > 27.5 && z <= 38.5) {
+    const t = 1 - (z - 27.5) / (38.5 - 27.5);
+    return THREE.MathUtils.clamp(t, 0, 1) * PODIUM_Y;
+  }
+
+  // West descent concrete ramp (X: -25.6..-22.4, Z: 27.5..38.5)
+  if (x >= -25.6 && x <= -22.4 && z > 27.5 && z <= 38.5) {
+    const t = 1 - (z - 27.5) / (38.5 - 27.5);
+    return THREE.MathUtils.clamp(t, 0, 1) * PODIUM_Y;
+  }
+
+  return 0;
+}
 
 /**
  * Clamps free WASD / Orbit camera position inside valid walkable bounds for Lantai 7 or Exterior.
@@ -48,8 +79,9 @@ export function clampCameraPosition(
     return;
   }
 
-  // Exterior & Ground Lobby
+  // Exterior & Ground Lobby (elevation-aware for podium deck + concrete ramps)
   pos.x = THREE.MathUtils.clamp(pos.x, -120, 120);
   pos.z = THREE.MathUtils.clamp(pos.z, -80, 130);
-  pos.y = THREE.MathUtils.clamp(pos.y, 1.5, 110);
+  const groundY = getExteriorGroundY(pos.x, pos.z);
+  pos.y = THREE.MathUtils.clamp(pos.y, groundY + 1.5, 115);
 }

@@ -43,6 +43,102 @@ export function getBeveledPadGeometry(
   return g;
 }
 
+/**
+ * Sloped concrete ramp running along +Z from (z=0, y=height) down to (z=+length, y=0.04).
+ * Centered along X in [-width/2, +width/2].
+ */
+export function getSlopedRampGeometry(
+  width: number,
+  length: number,
+  height: number,
+): THREE.BufferGeometry {
+  const key = `ramp|${width}|${length}|${height}`;
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.lineTo(length, 0);
+  s.lineTo(length, 0.04);
+  s.lineTo(0, height);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: width,
+    bevelEnabled: false,
+  });
+  g.translate(0, 0, -width / 2);
+  g.rotateY(-Math.PI / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
+/**
+ * Sloped parapet / cheek wall flanking a ramp along +Z (z=0 top = height + parapetH, z=+length top = parapetH).
+ */
+export function getSlopedParapetGeometry(
+  thickness: number,
+  length: number,
+  height: number,
+  parapetH = 0.52,
+): THREE.BufferGeometry {
+  const key = `ramp_parapet|${thickness}|${length}|${height}|${parapetH}`;
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.lineTo(length, 0);
+  s.lineTo(length, parapetH);
+  s.lineTo(0, height + parapetH);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: thickness,
+    bevelEnabled: false,
+  });
+  g.translate(0, 0, -thickness / 2);
+  g.rotateY(-Math.PI / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
+/**
+ * Chamfered 45-degree octagonal prism centered in XZ, sitting from y=0 to y=height.
+ */
+export function getChamferedOctagonGeometry(
+  width: number,
+  depth: number,
+  chamfer: number,
+  height: number,
+): THREE.BufferGeometry {
+  const key = `chamfer_oct|${width}|${depth}|${chamfer}|${height}`;
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const hw = width / 2;
+  const hd = depth / 2;
+  const c = Math.min(chamfer, hw * 0.45, hd * 0.45);
+  const s = new THREE.Shape();
+  s.moveTo(-hw + c, -hd);
+  s.lineTo(hw - c, -hd);
+  s.lineTo(hw, -hd + c);
+  s.lineTo(hw, hd - c);
+  s.lineTo(hw - c, hd);
+  s.lineTo(-hw + c, hd);
+  s.lineTo(-hw, hd - c);
+  s.lineTo(-hw, -hd + c);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: height,
+    bevelEnabled: false,
+  });
+  g.rotateX(-Math.PI / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
 export function getCachedTubeGeometry(
   key: string,
   points: Array<[number, number, number]>,

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { CCTV_CAMERAS, CctvId } from "@/data/buildingConfig";
+import { CCTV_CAMERAS, CctvId, PODIUM_Y } from "@/data/buildingConfig";
 import { createSignTexture, getLightOakTexture } from "@/lib/textures";
 
 export interface GrhaGateAndSignageMeshProps {
@@ -657,8 +657,8 @@ export function GrhaGateAndSignageMesh({
         )}
       </group>
 
-      {/* ==================== 4. MERAH PUTIH FLAGPOLE (X = -9.5, Z = +23.5, h = 10.5m) ==================== */}
-      <group position={[-9.5, 0, 23.5]}>
+      {/* ==================== 4. MERAH PUTIH FLAGPOLE (ON ELEVATED PODIUM) ==================== */}
+      <group position={[-9.5, PODIUM_Y, 21.6]}>
         {/* Stepped circular travertine pedestal */}
         <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.92, 1.0, 0.24, 20]} />
