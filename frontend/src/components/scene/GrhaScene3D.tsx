@@ -9,10 +9,12 @@ import {
   CctvId,
   FLOOR7_Y,
   GROUND_Y,
+  LOWER_GROUND_Y,
   ViewFloorMode,
   ZONE_CAMERA_PRESETS,
   ZoneId,
 } from "@/data/buildingConfig";
+import { LowerGroundMesh } from "../lowerGround/LowerGroundMesh";
 import { GroundLobbyMesh } from "../ground/GroundLobbyMesh";
 import { DeskSeat } from "@/data/floor7Directory";
 import { RoomBooking } from "@/data/roomBookings";
@@ -263,6 +265,7 @@ function GrhaLightingAndIBL({
 }) {
   const insideL7 = viewMode === "FLOOR_7_RPT";
   const insideGf = viewMode === "GROUND_LOBBY";
+  const insideLg = viewMode === "LOWER_GROUND";
   const bg = isDaylight ? "#cfe0f0" : "#080f1d";
   const fogColor = isDaylight ? "#d8e5f2" : "#0b1426";
 
@@ -320,6 +323,15 @@ function GrhaLightingAndIBL({
           <pointLight position={[0, GROUND_Y + 4.1, 8.5]} intensity={20} distance={24} color="#fffcf5" />
           <pointLight position={[11.2, GROUND_Y + 3.8, 4.8]} intensity={18} distance={22} color="#f8fafc" />
           <pointLight position={[-11.2, GROUND_Y + 3.8, -4.5]} intensity={16} distance={22} color="#eff6ff" />
+        </>
+      )}
+
+      {/* Lantai LG balanced interior fill lights (active only when inside Lantai LG) */}
+      {insideLg && (
+        <>
+          <pointLight position={[-1.5, LOWER_GROUND_Y + 2.65, 11.2]} intensity={18} distance={24} color="#fffcf5" />
+          <pointLight position={[0.0, LOWER_GROUND_Y + 2.65, 3.8]} intensity={14} distance={20} color="#f8fafc" />
+          <pointLight position={[-8.5, LOWER_GROUND_Y + 2.65, -9.5]} intensity={14} distance={20} color="#f8fafc" />
         </>
       )}
 
@@ -792,7 +804,11 @@ function SpatialCameraRig({
   });
 
   const maxPolar = viewMode === "FLOOR_7_RPT" && isCutaway ? Math.PI * 0.48 : Math.PI * 0.56;
-  const maxDist = viewMode === "FLOOR_7_RPT" && !isCutaway ? 24 : 165;
+  const isIndoors =
+    (viewMode === "FLOOR_7_RPT" && !isCutaway) ||
+    viewMode === "LOWER_GROUND" ||
+    viewMode === "GROUND_LOBBY";
+  const maxDist = isIndoors ? 24 : 165;
 
   return (
     <OrbitControls
@@ -846,8 +862,13 @@ export function GrhaScene3D({
   // Ground Lobby visible inside GROUND_LOBBY & through clear entrance glass in EXTERIOR
   const showGroundLobby =
     isGliding || viewMode === "GROUND_LOBBY" || viewMode === "EXTERIOR";
+  const showLowerGround = isGliding || viewMode === "LOWER_GROUND";
   const showExteriorMicro =
-    isGliding || viewMode !== "FLOOR_7_RPT" || isCutaway || isExtGateCctv;
+    isGliding ||
+    viewMode === "EXTERIOR" ||
+    viewMode === "GROUND_LOBBY" ||
+    isCutaway ||
+    isExtGateCctv;
 
   const initialPreset = ZONE_CAMERA_PRESETS[activeZone];
 
@@ -909,6 +930,14 @@ export function GrhaScene3D({
           <ExteriorInstancedAssets
             isDaylight={isDaylight}
             simulationActive={simulationActive && showExteriorMicro}
+          />
+        </group>
+
+        {/* Lantai LG Interior (Y = -1.20m: Masjid, 4 Lift LG, Wudhu/Toilet Terpisah, Smoking & Akses Dinas) */}
+        <group visible={showLowerGround}>
+          <LowerGroundMesh
+            isDaylight={isDaylight}
+            onSelectZone={onSelectZone}
           />
         </group>
 

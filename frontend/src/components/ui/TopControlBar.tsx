@@ -41,7 +41,8 @@ interface TopControlBarProps {
 }
 
 const FLOOR_MODES: Array<{ label: string; mode: ViewFloorMode; defaultZone: ZoneId }> = [
-  { label: "Eksterior Gatot Subroto", mode: "EXTERIOR", defaultZone: "EXTERIOR_OVERVIEW" },
+  { label: "Eksterior", mode: "EXTERIOR", defaultZone: "EXTERIOR_OVERVIEW" },
+  { label: "Lantai LG · Masjid", mode: "LOWER_GROUND", defaultZone: "LG_MASJID" },
   { label: "Lobby Dasar", mode: "GROUND_LOBBY", defaultZone: "GROUND_LOBBY" },
   { label: "Lantai 7 · RPT IT", mode: "FLOOR_7_RPT", defaultZone: "L7_LOBBY" },
 ];
@@ -270,6 +271,31 @@ export function TopControlBar({
             "GF_WAITING_RECEPTION",
             "GF_MANDIRI",
             "EXTERIOR_GATE",
+            "L7_LOBBY",
+          ] as ZoneId[]).map((zId) => {
+            const p = ZONE_CAMERA_PRESETS[zId];
+            return (
+              <button
+                key={zId}
+                type="button"
+                onClick={() => onSelectZone(zId)}
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  activeZone === zId
+                    ? "bg-slate-900 text-white"
+                    : "bg-slate-100/90 text-slate-700 hover:bg-emerald-50 hover:text-[#146c43]"
+                }`}
+              >
+                {p.shortLabel}
+              </button>
+            );
+          })
+        ) : viewMode === "LOWER_GROUND" ? (
+          ([
+            "LG_MASJID",
+            "LG_LIFT_CORE",
+            "LG_WUDHU_TOILET",
+            "LG_SMOKING_ACCESS",
+            "GROUND_LOBBY",
             "L7_LOBBY",
           ] as ZoneId[]).map((zId) => {
             const p = ZONE_CAMERA_PRESETS[zId];

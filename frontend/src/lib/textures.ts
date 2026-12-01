@@ -1041,6 +1041,240 @@ export function getMandiriFasciaTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
+/**
+ * Authentic Grha BPJSTK LG Mosque Carpet Texture:
+ * Deep emerald green plush base with ornate red-gold-navy horizontal saf bands (matching image_9b29a8.jpg).
+ */
+export function getLgMosqueCarpetTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "lg_mosque_emerald_red_carpet_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(512, 512);
+  if (g) {
+    // Rich emerald-teal mosque carpet base
+    g.fillStyle = "#0e6b54";
+    g.fillRect(0, 0, 512, 512);
+
+    // Subtle woven plush micro-texture
+    for (let y = 0; y < 512; y += 3) {
+      const h = (y * 29) & 15;
+      g.fillStyle = h > 8 ? "rgba(255,255,255,0.035)" : "rgba(4, 52, 40, 0.14)";
+      g.fillRect(0, y, 512, 2);
+    }
+
+    // 2 ornate horizontal saf border strips running parallel to Qibla wall (rotated via UVs)
+    const bandYs = [108, 364];
+    for (const by of bandYs) {
+      // Deep navy outer pinstripe borders
+      g.fillStyle = "#172554";
+      g.fillRect(0, by - 4, 512, 5);
+      g.fillRect(0, by + 35, 512, 5);
+
+      // Crimson red ornate band body
+      g.fillStyle = "#991b1b";
+      g.fillRect(0, by + 1, 512, 34);
+
+      // Repeating champagne-gold & amber floral/geometric diamond motifs inside the red band
+      for (let x = 0; x < 512; x += 32) {
+        g.fillStyle = "#f59e0b";
+        g.beginPath();
+        g.moveTo(x + 16, by + 5);
+        g.lineTo(x + 28, by + 18);
+        g.lineTo(x + 16, by + 31);
+        g.lineTo(x + 4, by + 18);
+        g.closePath();
+        g.fill();
+
+        g.fillStyle = "#fef08a";
+        g.beginPath();
+        g.arc(x + 16, by + 18, 4.5, 0, Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = "#065f46";
+        g.fillRect(x, by + 15, 4, 6);
+      }
+    }
+  }
+  return registerTex(key, c, 3.5, 3.5);
+}
+
+/**
+ * Warm cream & champagne-gold Islamic geometric kerawangan (arabesque lattice) cladding texture
+ * for the LG Mosque square column & arched mihrab flanking walls (matching image_9b29a8.jpg).
+ */
+export function getIslamicKerawanganTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "lg_mosque_kerawangan_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(512, 512);
+  if (g) {
+    // Recessed warm bronze-taupe shadow backing
+    g.fillStyle = "#7c674d";
+    g.fillRect(0, 0, 512, 512);
+
+    const step = 64;
+    g.strokeStyle = "#f2e7d3";
+    g.lineWidth = 6.5;
+
+    for (let row = -1; row <= 8; row++) {
+      for (let col = -1; col <= 8; col++) {
+        const cx = col * step + (row % 2 === 0 ? 0 : step / 2);
+        const cy = row * step;
+
+        // 8-pointed interlocking Islamic star / floral arabesque medallion
+        g.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a1 = (k / 8) * Math.PI * 2;
+          const a2 = ((k + 0.5) / 8) * Math.PI * 2;
+          const x1 = cx + Math.cos(a1) * 28;
+          const y1 = cy + Math.sin(a1) * 28;
+          const x2 = cx + Math.cos(a2) * 14;
+          const y2 = cy + Math.sin(a2) * 14;
+          if (k === 0) g.moveTo(x1, y1);
+          else g.lineTo(x1, y1);
+          g.lineTo(x2, y2);
+        }
+        g.closePath();
+        g.stroke();
+
+        // Center cream filigree dot
+        g.fillStyle = "#efe3cc";
+        g.beginPath();
+        g.arc(cx, cy, 4.5, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+
+    // Subtle warm oak vertical panel seam border
+    g.strokeStyle = "#d4be96";
+    g.lineWidth = 10;
+    g.strokeRect(5, 5, 502, 502);
+  }
+  return registerTex(key, c, 2, 2);
+}
+
+/**
+ * Digital LED Mosque Prayer Times Clock ("Jam Jadwal Sholat Digital") matching image_9b29a8.jpg.
+ */
+export function getDigitalPrayerClockTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "lg_mosque_digital_prayer_clock_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(512, 192);
+  if (g) {
+    g.fillStyle = "#090d14";
+    g.fillRect(0, 0, 512, 192);
+    g.strokeStyle = "#334155";
+    g.lineWidth = 6;
+    g.strokeRect(4, 4, 504, 184);
+
+    // Top row: Live Green LED Clock + Date
+    g.fillStyle = "#22c55e";
+    g.textAlign = "left";
+    g.font = '800 54px "Consolas", "Courier New", monospace';
+    g.fillText("11:46", 28, 66);
+
+    g.fillStyle = "#38bdf8";
+    g.textAlign = "right";
+    g.font = '700 22px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.fillText("MASJID GRHA BPJSTK · LG", 484, 42);
+    g.fillStyle = "#facc15";
+    g.font = '600 18px "Consolas", monospace';
+    g.fillText("SELASA · 21 JUMADIL AKHIR", 484, 70);
+
+    // 5 Prayer Time Columns (Shubuh, Dzuhur, Ashar, Maghrib, Isya)
+    const times = [
+      ["SHUBUH", "04:08"],
+      ["DZUHUR", "11:48"],
+      ["ASHAR", "15:14"],
+      ["MAGHRIB", "17:58"],
+      ["ISYA", "19:12"],
+    ];
+    times.forEach(([lbl, val], i) => {
+      const bx = 18 + i * 96;
+      g.fillStyle = "#111827";
+      g.fillRect(bx, 88, 88, 62);
+      g.fillStyle = "#94a3b8";
+      g.textAlign = "center";
+      g.font = '700 13px "Segoe UI", sans-serif';
+      g.fillText(lbl, bx + 44, 108);
+      g.fillStyle = i === 1 ? "#facc15" : "#ef4444";
+      g.font = '800 22px "Consolas", monospace';
+      g.fillText(val, bx + 44, 138);
+    });
+
+    // Bottom green running text bar
+    g.fillStyle = "#14532d";
+    g.fillRect(14, 158, 484, 22);
+    g.fillStyle = "#bbf7d0";
+    g.textAlign = "center";
+    g.font = '700 14px "Consolas", monospace';
+    g.fillText("LURUSKAN DAN RAPATKAN SHAF · MATIKAN NADA DERING HP", 256, 174);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Framed green-gold Mosque prayer / dzikir wall banner matching right edge of image_9b29a8.jpg.
+ */
+export function getArabicCalligraphyScrollTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "lg_mosque_doa_banner_v3";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(256, 512);
+  if (g) {
+    g.fillStyle = "#14532d";
+    g.fillRect(0, 0, 256, 512);
+    g.fillStyle = "#f8f4e8";
+    g.fillRect(18, 18, 220, 476);
+
+    g.strokeStyle = "#b4834c";
+    g.lineWidth = 6;
+    g.strokeRect(26, 26, 204, 460);
+
+    // Ornamental arch header
+    g.fillStyle = "#15803d";
+    g.beginPath();
+    g.arc(128, 86, 46, Math.PI, 0);
+    g.fill();
+
+    g.fillStyle = "#f8fafc";
+    g.textAlign = "center";
+    g.font = '700 16px "Segoe UI", sans-serif';
+    g.fillText("DZIKIR & DOA", 128, 78);
+
+    // Stylized horizontal calligraphy lines
+    g.fillStyle = "#1e293b";
+    for (let row = 0; row < 12; row++) {
+      const y = 128 + row * 28;
+      const lineW = row % 3 === 0 ? 154 : 132;
+      g.fillRect(128 - lineW / 2, y, lineW, 6);
+      g.fillStyle = "#64748b";
+      g.fillRect(128 - (lineW - 24) / 2, y + 11, lineW - 24, 3);
+      g.fillStyle = "#1e293b";
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
 export interface SignTextureOptions {
   width?: number;
   height?: number;

@@ -730,10 +730,25 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
 
   return (
     <group>
-      {/* ==================== 1. URBAN BASE TERRAIN (SPLIT AROUND RELOCATED CANAL X: -46.8..-40.2) ==================== */}
-      {/* East of Canal (X: -40.2..+150 -> w=190.2, center=54.9) */}
-      <mesh position={[54.9, -0.13, 25]} receiveShadow>
-        <boxGeometry args={[190.2, 0.06, 240]} />
+      {/* ==================== 1. URBAN BASE TERRAIN (CARVED AROUND TOWER LG BASEMENT PIT & CANAL) ==================== */}
+      {/* South of Tower Basement (X: -40.2..+150, Z: +17.5..+145) */}
+      <mesh position={[54.9, -0.13, 81.25]} receiveShadow>
+        <boxGeometry args={[190.2, 0.06, 127.5]} />
+        <meshStandardMaterial color={groundTint} roughness={0.94} />
+      </mesh>
+      {/* North of Tower Basement (X: -40.2..+150, Z: -95..-17.5) */}
+      <mesh position={[54.9, -0.13, -56.25]} receiveShadow>
+        <boxGeometry args={[190.2, 0.06, 77.5]} />
+        <meshStandardMaterial color={groundTint} roughness={0.94} />
+      </mesh>
+      {/* West Strip between Canal & Tower Basement (X: -40.2..-17.5, Z: -17.5..+17.5) */}
+      <mesh position={[-28.85, -0.13, 0]} receiveShadow>
+        <boxGeometry args={[22.7, 0.06, 35.0]} />
+        <meshStandardMaterial color={groundTint} roughness={0.94} />
+      </mesh>
+      {/* East of Tower Basement (X: +17.5..+150, Z: -17.5..+17.5) */}
+      <mesh position={[83.75, -0.13, 0]} receiveShadow>
+        <boxGeometry args={[132.5, 0.06, 35.0]} />
         <meshStandardMaterial color={groundTint} roughness={0.94} />
       </mesh>
       {/* West of Canal (X: -150..-46.8 -> w=103.2, center=-98.4) */}

@@ -440,6 +440,38 @@ export function getArchedShelterRoofGeometry(
   return g;
 }
 
+/**
+ * Sculpted curved wave gypsum ceiling soffit for LG Mosque (matching image_9b29a8.jpg).
+ * Extruded along Z (lengthZ), curved wave profile across X (widthX).
+ */
+export function getMosqueCeilingWaveGeometry(
+  widthX = 11.2,
+  lengthZ = 7.6,
+  dropDepth = 0.24,
+): THREE.BufferGeometry {
+  const key = `mosque_ceiling_wave_v3|${widthX}|${lengthZ}|${dropDepth}`;
+  const hit = geomCache.get(key);
+  if (hit) return hit;
+
+  const hw = widthX / 2;
+  const s = new THREE.Shape();
+  s.moveTo(-hw, 0);
+  s.bezierCurveTo(-hw * 0.55, -dropDepth * 1.15, -hw * 0.12, -dropDepth * 1.1, 0, -dropDepth * 0.45);
+  s.bezierCurveTo(hw * 0.25, -dropDepth * 0.95, hw * 0.65, -dropDepth * 0.85, hw, 0);
+  s.lineTo(hw, 0.08);
+  s.lineTo(-hw, 0.08);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: lengthZ,
+    bevelEnabled: false,
+    curveSegments: 24,
+  });
+  g.translate(0, 0, -lengthZ / 2);
+  geomCache.set(key, g);
+  return g;
+}
+
 export function getCachedTubeGeometry(
   key: string,
   points: Array<[number, number, number]>,

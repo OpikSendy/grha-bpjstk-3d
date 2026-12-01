@@ -84,7 +84,14 @@ export function GrhaTowerShellMesh({
 
   // Cached extruded architectural geometries (zero rebuild on state toggles)
   const foundationPlinthGeo = useMemo(
-    () => getChamferedOctagonGeometry(TOWER_OUTER_W + 0.6, TOWER_OUTER_W + 0.6, CHAMFER_SIZE + 0.2, PODIUM_Y),
+    () =>
+      getChamferedRingGeometry(
+        TOWER_OUTER_W + 0.6,
+        TOWER_OUTER_W + 0.6,
+        CHAMFER_SIZE + 0.2,
+        0.45,
+        PODIUM_Y,
+      ),
     [],
   );
   const bullnoseCanopyGeo = useMemo(
