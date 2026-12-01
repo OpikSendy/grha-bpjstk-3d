@@ -2,6 +2,7 @@ node_modules/
 .next/
 .DS_Store
 *.log
+*.tsbuildinfo
 .env*.local
 frontend/.next/
 frontend/node_modules/
