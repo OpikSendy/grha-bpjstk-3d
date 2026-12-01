@@ -347,6 +347,8 @@ export function GrhaTowerShellMesh({
   const darkGranite = isDaylight ? "#222933" : "#111827";
   const lobbyGlassColor = isDaylight ? "#1f4f56" : "#0e292e";
   const crownGlassColor = isDaylight ? "#2a7c84" : "#133a40";
+  const glassEnvIntensity = isDaylight ? 1.65 : 0.9;
+  const acpEnvIntensity = isDaylight ? 1.12 : 0.72;
 
   return (
     <group>
@@ -437,6 +439,21 @@ export function GrhaTowerShellMesh({
           metalness={0.3}
         />
       </mesh>
+      {/* Warm Architectural Night Linear Wash under Podium Cornice (South & North, 0 pointLights) */}
+      {!isDaylight &&
+        [1, -1].map((zSign, idx) => (
+          <mesh
+            key={`podwash-${idx}`}
+            position={[0, PODIUM_TOP_Y - 1.24, zSign * (outerHalf + 0.06)]}
+          >
+            <boxGeometry args={[glassSpan + 1.2, 0.06, 0.12]} />
+            <meshStandardMaterial
+              color="#fef3c7"
+              emissive="#fbbf24"
+              emissiveIntensity={1.15}
+            />
+          </mesh>
+        ))}
 
       {/* Ground Drop-Off Canopy on Elevated Podium (South / Gatot Subroto Side: Z = +17.5 .. +23.7) */}
       <group position={[0, PODIUM_Y, outerHalf]}>
@@ -525,10 +542,11 @@ export function GrhaTowerShellMesh({
           <meshStandardMaterial
             map={lowerGlassTex || undefined}
             emissiveMap={!isDaylight && lowerEmissiveTex ? lowerEmissiveTex : undefined}
-            emissive={!isDaylight ? "#fef3c7" : "#000000"}
-            emissiveIntensity={!isDaylight ? 0.85 : 0}
-            metalness={isDaylight ? 0.72 : 0.62}
-            roughness={0.14}
+            emissive={!isDaylight ? "#fde68a" : "#000000"}
+            emissiveIntensity={!isDaylight ? 0.95 : 0}
+            metalness={isDaylight ? 0.76 : 0.64}
+            roughness={0.11}
+            envMapIntensity={glassEnvIntensity}
           />
         </mesh>
       ))}
@@ -568,10 +586,11 @@ export function GrhaTowerShellMesh({
               <meshStandardMaterial
                 map={upperGlassTex || undefined}
                 emissiveMap={!isDaylight && upperEmissiveTex ? upperEmissiveTex : undefined}
-                emissive={!isDaylight ? "#fef3c7" : "#000000"}
-                emissiveIntensity={!isDaylight ? 0.85 : 0}
-                metalness={isDaylight ? 0.74 : 0.62}
-                roughness={0.14}
+                emissive={!isDaylight ? "#fde68a" : "#000000"}
+                emissiveIntensity={!isDaylight ? 0.95 : 0}
+                metalness={isDaylight ? 0.78 : 0.64}
+                roughness={0.11}
+                envMapIntensity={glassEnvIntensity}
               />
             </mesh>
           ))}
@@ -595,7 +614,16 @@ export function GrhaTowerShellMesh({
                   rotation={[0, zSign > 0 ? 0 : Math.PI, 0]}
                 >
                   <planeGeometry args={[12.8, 1.85]} />
-                  <meshBasicMaterial map={crownLogoTex} polygonOffset polygonOffsetFactor={-2} />
+                  <meshStandardMaterial
+                    map={crownLogoTex}
+                    emissiveMap={crownLogoTex}
+                    emissive="#ffffff"
+                    emissiveIntensity={isDaylight ? 0.08 : 0.78}
+                    roughness={0.34}
+                    metalness={0.15}
+                    polygonOffset
+                    polygonOffsetFactor={-2}
+                  />
                 </mesh>
               )}
 
@@ -604,8 +632,19 @@ export function GrhaTowerShellMesh({
                 <boxGeometry args={[glassSpan - 3.6, 3.85, 0.12]} />
                 <meshStandardMaterial
                   color={crownGlassColor}
-                  metalness={0.78}
-                  roughness={0.14}
+                  metalness={0.8}
+                  roughness={0.11}
+                  envMapIntensity={glassEnvIntensity * 1.1}
+                />
+              </mesh>
+
+              {/* Architectural Night Uplight Strip inside Recessed Crown Sill (0 pointLights) */}
+              <mesh position={[0, crownArchBaseY + 0.08, zSign * (glassPlaneOffset + 0.04)]}>
+                <boxGeometry args={[glassSpan - 4.4, 0.08, 0.16]} />
+                <meshStandardMaterial
+                  color="#e2e8f0"
+                  emissive={isDaylight ? "#ffffff" : "#34d399"}
+                  emissiveIntensity={isDaylight ? 0.04 : 1.25}
                 />
               </mesh>
 

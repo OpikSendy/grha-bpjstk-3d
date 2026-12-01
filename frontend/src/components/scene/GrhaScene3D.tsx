@@ -142,21 +142,116 @@ function SmartShadowManager({
   return null;
 }
 
-function PerfDiagnosticsBridge() {
+/**
+ * Zero-allocation live FPS, frame-time, and WebGL renderer diagnostics exposed on window.__GRHA_PERF__().
+ */
+function PerfDiagnosticsBridge({
+  activeZone,
+  viewMode,
+  isDaylight,
+  isCutaway,
+  simulationActive,
+  showExteriorMicro,
+  showFloor7Interior,
+}: {
+  activeZone: ZoneId;
+  viewMode: ViewFloorMode;
+  isDaylight: boolean;
+  isCutaway: boolean;
+  simulationActive: boolean;
+  showExteriorMicro: boolean;
+  showFloor7Interior: boolean;
+}) {
   const { gl } = useThree();
+  const statsRef = useRef({
+    frames: 0,
+    accTime: 0,
+    maxDelta: 0,
+    fps: 60,
+    avgFrameMs: 16.67,
+    maxFrameMs: 16.67,
+  });
+  const metaRef = useRef({
+    activeZone,
+    viewMode,
+    isDaylight,
+    isCutaway,
+    simulationActive,
+    showExteriorMicro,
+    showFloor7Interior,
+  });
+
+  useEffect(() => {
+    metaRef.current = {
+      activeZone,
+      viewMode,
+      isDaylight,
+      isCutaway,
+      simulationActive,
+      showExteriorMicro,
+      showFloor7Interior,
+    };
+  }, [
+    activeZone,
+    viewMode,
+    isDaylight,
+    isCutaway,
+    simulationActive,
+    showExteriorMicro,
+    showFloor7Interior,
+  ]);
+
+  useFrame((_, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.25);
+    const s = statsRef.current;
+    s.frames += 1;
+    s.accTime += dt;
+    if (dt > s.maxDelta) s.maxDelta = dt;
+
+    if (s.accTime >= 0.5) {
+      s.fps = Math.round(s.frames / s.accTime);
+      s.avgFrameMs = Number(((s.accTime / s.frames) * 1000).toFixed(2));
+      s.maxFrameMs = Number((s.maxDelta * 1000).toFixed(2));
+      s.frames = 0;
+      s.accTime = 0;
+      s.maxDelta = 0;
+    }
+  });
+
   useEffect(() => {
     if (typeof window === "undefined") return;
-    (window as unknown as { __GRHA_PERF__?: () => Record<string, number> }).__GRHA_PERF__ = () => ({
+    (
+      window as unknown as {
+        __GRHA_PERF__?: () => Record<string, number | string | boolean>;
+      }
+    ).__GRHA_PERF__ = () => ({
+      fps: statsRef.current.fps,
+      avgFrameMs: statsRef.current.avgFrameMs,
+      maxFrameMs: statsRef.current.maxFrameMs,
       drawCalls: gl.info.render.calls,
       triangles: gl.info.render.triangles,
       geometries: gl.info.memory.geometries,
       textures: gl.info.memory.textures,
       dpr: gl.getPixelRatio(),
+      zone: metaRef.current.activeZone,
+      viewMode: metaRef.current.viewMode,
+      mode: metaRef.current.isDaylight ? "DAYLIGHT" : "NIGHT",
+      cutaway: metaRef.current.isCutaway,
+      simulation: metaRef.current.simulationActive,
+      cullingExteriorMicro: !metaRef.current.showExteriorMicro,
+      cullingFloor7Interior: !metaRef.current.showFloor7Interior,
     });
   }, [gl]);
+
   return null;
 }
 
+/**
+ * Calibrated Day/Night Architectural Lighting & Keyed 128px Sky/Cloud IBL Environment:
+ * - Zero runtime cost per frame (frames={1}, re-baked only when toggling Daylight/Night)
+ * - 4-azimuth cloud reflection bands for crisp aqua-teal curtain wall reflections front & rear
+ * - Zero extra exterior pointLights (relies on calibrated emissives + IBL for 60 FPS night mode)
+ */
 function GrhaLightingAndIBL({
   isDaylight,
   viewMode,
@@ -165,26 +260,28 @@ function GrhaLightingAndIBL({
   viewMode: ViewFloorMode;
 }) {
   const insideL7 = viewMode === "FLOOR_7_RPT";
-  const bg = isDaylight ? "#d8e2ee" : "#0b1120";
+  const bg = isDaylight ? "#cfe0f0" : "#080f1d";
+  const fogColor = isDaylight ? "#d8e5f2" : "#0b1426";
 
   return (
     <>
       <color attach="background" args={[bg]} />
-      <fog attach="fog" args={[bg, isDaylight ? 220 : 120, isDaylight ? 520 : 280]} />
+      <fog attach="fog" args={[fogColor, isDaylight ? 210 : 115, isDaylight ? 540 : 290]} />
 
-      <ambientLight intensity={isDaylight ? 0.62 : 0.34} />
+      <ambientLight intensity={isDaylight ? 0.56 : 0.24} color={isDaylight ? "#f8fbff" : "#94a3b8"} />
       <hemisphereLight
         args={[
-          isDaylight ? "#ffffff" : "#94a3b8",
-          isDaylight ? "#64748b" : "#0f172a",
-          isDaylight ? 0.72 : 0.4,
+          isDaylight ? "#e8f4ff" : "#334e70",
+          isDaylight ? "#64748b" : "#0a111f",
+          isDaylight ? 0.78 : 0.36,
         ]}
       />
 
+      {/* Primary Key Sun (Daylight) / Cool Rim Moonlight (Night) */}
       <directionalLight
-        position={[48, 86, 56]}
-        intensity={isDaylight ? 1.45 : 0.85}
-        color={isDaylight ? "#fffcf5" : "#e2e8f0"}
+        position={isDaylight ? [52, 84, 58] : [-44, 76, 48]}
+        intensity={isDaylight ? 1.55 : 0.52}
+        color={isDaylight ? "#fff9ed" : "#93c5fd"}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
@@ -198,7 +295,14 @@ function GrhaLightingAndIBL({
         shadow-normalBias={0.025}
       />
 
-      {/* Lantai 7 balanced interior architectural fill lights */}
+      {/* Subtle cool sky fill opposite the sun (no shadows -> 0 shadow pass cost) */}
+      <directionalLight
+        position={isDaylight ? [-48, 36, -52] : [36, 28, 42]}
+        intensity={isDaylight ? 0.32 : 0.16}
+        color={isDaylight ? "#bae6fd" : "#fcd34d"}
+      />
+
+      {/* Lantai 7 balanced interior architectural fill lights (active only indoors) */}
       {insideL7 && (
         <>
           <pointLight position={[-1, FLOOR7_Y + 2.8, -11.5]} intensity={16} distance={24} color="#f8fafc" />
@@ -207,23 +311,126 @@ function GrhaLightingAndIBL({
         </>
       )}
 
-      <Environment resolution={64} frames={1}>
-        <Lightformer
-          form="rect"
-          intensity={isDaylight ? 2.4 : 1.4}
-          color="#ffffff"
-          position={[0, 45, 20]}
-          rotation={[Math.PI / 2, 0, 0]}
-          scale={[32, 32, 1]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={isDaylight ? 1.3 : 0.6}
-          color="#bae6fd"
-          position={[40, 20, 40]}
-          rotation={[0, -Math.PI / 4, 0]}
-          scale={[40, 24, 1]}
-        />
+      {/* Keyed Day/Night IBL CubeMap (baked once per toggle at 128px -> 0ms runtime cost) */}
+      <Environment key={isDaylight ? "ibl-day" : "ibl-night"} resolution={128} frames={1}>
+        {isDaylight ? (
+          <>
+            {/* Bright tropical sky zenith */}
+            <Lightformer
+              form="rect"
+              intensity={1.9}
+              color="#cbe5ff"
+              position={[0, 48, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={[80, 80, 1]}
+            />
+            {/* Warm sun specular disc */}
+            <Lightformer
+              form="circle"
+              intensity={4.2}
+              color="#fffaf0"
+              position={[44, 46, 44]}
+              scale={[14, 14, 1]}
+              target={[0, 0, 0]}
+            />
+            {/* 4-Azimuth Soft Jakarta Cloud Reflection Bands (gives authentic front & rear glass cloud sheen) */}
+            <Lightformer
+              form="rect"
+              intensity={2.45}
+              color="#f4faff"
+              position={[0, 22, 65]}
+              rotation={[0, Math.PI, 0]}
+              scale={[85, 22, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={2.25}
+              color="#eef7ff"
+              position={[0, 24, -65]}
+              rotation={[0, 0, 0]}
+              scale={[85, 22, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={2.0}
+              color="#e0f2fe"
+              position={[65, 20, 0]}
+              rotation={[0, -Math.PI / 2, 0]}
+              scale={[80, 20, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.85}
+              color="#e0f2fe"
+              position={[-65, 20, 0]}
+              rotation={[0, Math.PI / 2, 0]}
+              scale={[80, 20, 1]}
+            />
+            {/* Subtle urban ground bounce so glass lower panes don't turn pitch black */}
+            <Lightformer
+              form="rect"
+              intensity={0.55}
+              color="#64748b"
+              position={[0, -24, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              scale={[90, 90, 1]}
+            />
+          </>
+        ) : (
+          <>
+            {/* Deep night sky dome */}
+            <Lightformer
+              form="rect"
+              intensity={0.55}
+              color="#1e3a5f"
+              position={[0, 48, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={[80, 80, 1]}
+            />
+            {/* Cool moonlight highlight */}
+            <Lightformer
+              form="circle"
+              intensity={1.2}
+              color="#bfdbfe"
+              position={[-38, 42, 42]}
+              scale={[12, 12, 1]}
+              target={[0, 0, 0]}
+            />
+            {/* Warm Jakarta CBD Gatot Subroto horizon city-glow reflections */}
+            <Lightformer
+              form="rect"
+              intensity={0.52}
+              color="#f59e0b"
+              position={[0, 10, 65]}
+              rotation={[0, Math.PI, 0]}
+              scale={[75, 14, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={0.42}
+              color="#38bdf8"
+              position={[0, 14, -65]}
+              rotation={[0, 0, 0]}
+              scale={[70, 14, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={0.38}
+              color="#fde68a"
+              position={[65, 12, 0]}
+              rotation={[0, -Math.PI / 2, 0]}
+              scale={[70, 14, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={0.35}
+              color="#60a5fa"
+              position={[-65, 12, 0]}
+              rotation={[0, Math.PI / 2, 0]}
+              scale={[70, 14, 1]}
+            />
+          </>
+        )}
       </Environment>
     </>
   );
@@ -329,7 +536,6 @@ function SpatialCameraRig({
         ? (controlsRef.current.target as THREE.Vector3).clone()
         : endTarget.clone();
 
-      // If cross-floor jump (Exterior <-> Lantai 7), add slight mid-elevation waypoint outside south glass
       const dist = startPos.distanceTo(endPos);
       if (dist < 0.25) {
         glidePathRef.current = null;
@@ -391,7 +597,6 @@ function SpatialCameraRig({
     const [sx, , sz] = selectedSeat.localPos;
     const cos = Math.cos(selectedSeat.rotY);
     const sin = Math.sin(selectedSeat.rotY);
-    // Offset +1.75m along local chair back, slightly to right so monitor screen is clearly visible
     const offX = 0.45 * cos + 1.75 * sin;
     const offZ = -0.45 * sin + 1.75 * cos;
 
@@ -505,7 +710,6 @@ function SpatialCameraRig({
         glideProgressRef.current + delta / glideDurationRef.current,
       );
       const u = glideProgressRef.current;
-      // Cubic smoothstep easing
       const ease = u * u * (3 - 2 * u);
 
       sampleSafeGlidePath(glidePathRef.current, ease, _camPosScratch);
@@ -530,7 +734,6 @@ function SpatialCameraRig({
         handoffToOrbit(glideEndTargetRef.current);
       }
     } else if (controlsRef.current) {
-      // Free WASD walk inside active level
       const keys = keysRef.current;
       if (keys.size > 0) {
         camera.getWorldDirection(_fwdScratch);
@@ -577,7 +780,7 @@ function SpatialCameraRig({
   });
 
   const maxPolar = viewMode === "FLOOR_7_RPT" && isCutaway ? Math.PI * 0.48 : Math.PI * 0.56;
-  const maxDist = viewMode === "FLOOR_7_RPT" && !isCutaway ? 24 : 160;
+  const maxDist = viewMode === "FLOOR_7_RPT" && !isCutaway ? 24 : 165;
 
   return (
     <OrbitControls
@@ -641,20 +844,28 @@ export function GrhaScene3D({
           powerPreference: "high-performance",
           stencil: false,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: isDaylight ? 1.02 : 0.96,
+          toneMappingExposure: isDaylight ? 1.04 : 0.94,
         }}
         camera={{
           position: initialPreset.position,
           fov: initialPreset.fov,
           near: 0.16,
-          far: 620,
+          far: 640,
         }}
       >
         <SmartShadowManager
           simulationActive={simulationActive}
           dirtyKey={`${isDaylight}-${isCutaway}-${viewMode}-${activeZone}-${isGliding}`}
         />
-        <PerfDiagnosticsBridge />
+        <PerfDiagnosticsBridge
+          activeZone={activeZone}
+          viewMode={viewMode}
+          isDaylight={isDaylight}
+          isCutaway={isCutaway}
+          simulationActive={simulationActive}
+          showExteriorMicro={showExteriorMicro}
+          showFloor7Interior={showFloor7Interior}
+        />
         <GrhaLightingAndIBL isDaylight={isDaylight} viewMode={viewMode} />
 
         {/* Tower 12-Floor Envelope (Always visible as building landmark + window mullions) */}
@@ -667,7 +878,7 @@ export function GrhaScene3D({
         {/* Surrounding Roads, Tol Dalam Kota & Skyline Context (Always visible through L7 glass!) */}
         <GatotSubrotoCampusMesh isDaylight={isDaylight} />
 
-        {/* Ground Gate, Monument Sign, 40 Parked Cars & Moving Traffic (Culled when deep indoors L7) */}
+        {/* Ground Gate, Monument Sign, 46 Parked Cars, 35 Motors & Moving Traffic (Culled indoors L7) */}
         <group visible={showExteriorMicro}>
           <GrhaGateAndSignageMesh
             isDaylight={isDaylight}

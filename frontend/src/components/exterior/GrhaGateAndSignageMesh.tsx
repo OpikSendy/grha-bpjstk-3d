@@ -383,7 +383,7 @@ export function GrhaGateAndSignageMesh({
               alphaTest={0.45}
               color="#ffffff"
               emissive="#ffffff"
-              emissiveIntensity={isDaylight ? 0.05 : 0.42}
+              emissiveIntensity={isDaylight ? 0.05 : 0.68}
               roughness={0.28}
               metalness={0.18}
             />
@@ -613,7 +613,7 @@ export function GrhaGateAndSignageMesh({
                 map={pylonPanelTex}
                 emissiveMap={pylonPanelTex}
                 emissive="#ffffff"
-                emissiveIntensity={isDaylight ? 0.06 : 0.42}
+                emissiveIntensity={isDaylight ? 0.06 : 0.62}
                 roughness={0.28}
                 polygonOffset
                 polygonOffsetFactor={-2}
@@ -625,7 +625,7 @@ export function GrhaGateAndSignageMesh({
                 map={pylonPanelTex}
                 emissiveMap={pylonPanelTex}
                 emissive="#ffffff"
-                emissiveIntensity={isDaylight ? 0.06 : 0.42}
+                emissiveIntensity={isDaylight ? 0.06 : 0.62}
                 roughness={0.28}
                 polygonOffset
                 polygonOffsetFactor={-2}
@@ -737,7 +737,7 @@ export function GrhaGateAndSignageMesh({
         <meshStandardMaterial
           color="#fffbeb"
           emissive="#fef08a"
-          emissiveIntensity={isDaylight ? 0.2 : 1.35}
+          emissiveIntensity={isDaylight ? 0.2 : 1.65}
           roughness={0.22}
         />
       </instancedMesh>
