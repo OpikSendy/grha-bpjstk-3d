@@ -65,46 +65,84 @@ export function getCalacattaMarbleTexture(): THREE.CanvasTexture | null {
 
 export function getCorporateCarpetTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
-  const key = "corporate_carpet_blue_streaks_v1";
+  const key = "corporate_carpet_modular_weave_v2";
   const hit = texCache.get(key);
   if (hit) return hit;
 
   const [c, g] = makeCanvas(512, 512);
   if (g) {
-    // Charcoal-grey carpet base matching IMG_0410 / IMG_0412
-    g.fillStyle = "#4d525a";
-    g.fillRect(0, 0, 512, 512);
+    // 4x4 Modular 50x50cm Carpet Tiles (quarter-turn charcoal-slate weave)
+    const tileSize = 128;
+    const baseTones = ["#494e57", "#4f555f", "#464b54", "#525862"];
+    for (let ty = 0; ty < 4; ty++) {
+      for (let tx = 0; tx < 4; tx++) {
+        const x0 = tx * tileSize;
+        const y0 = ty * tileSize;
+        const idx = (ty * 3 + tx * 5) % baseTones.length;
+        g.fillStyle = baseTones[idx];
+        g.fillRect(x0, y0, tileSize, tileSize);
 
-    // Subtle woven tile striations
-    for (let y = 0; y < 512; y += 4) {
-      const h = (y * 37) & 31;
-      g.fillStyle = h > 16 ? "rgba(255,255,255,0.045)" : "rgba(15,23,42,0.075)";
-      g.fillRect(0, y, 512, 2);
-    }
-
-    // Linear royal-blue accent carpet tiles
-    const blueStreaks = [
-      [24, 48, 160, 14],
-      [210, 120, 180, 12],
-      [60, 224, 220, 16],
-      [310, 310, 170, 14],
-      [42, 412, 190, 12],
-      [280, 460, 185, 16],
-    ];
-    for (const [bx, by, bw, bh] of blueStreaks) {
-      g.fillStyle = "#2563eb";
-      g.fillRect(bx, by, bw, bh);
-      g.fillStyle = "#1d4ed8";
-      g.fillRect(bx + 18, by + bh, bw * 0.55, 6);
-    }
-
-    // Fine carpet tile borders
-    g.strokeStyle = "rgba(15, 23, 42, 0.28)";
-    g.lineWidth = 1.5;
-    for (let x = 0; x < 512; x += 128) {
-      for (let y = 0; y < 512; y += 128) {
-        g.strokeRect(x, y, 128, 128);
+        // Quarter-turn directional loop-pile striations per tile
+        const horizontal = (tx + ty) % 2 === 0;
+        for (let s = 0; s < tileSize; s += 3) {
+          const hash = ((tx * 31 + ty * 17 + s * 13) & 15) / 15;
+          g.fillStyle =
+            hash > 0.52
+              ? `rgba(255, 255, 255, ${(0.018 + hash * 0.025).toFixed(3)})`
+              : `rgba(15, 23, 42, ${(0.03 + (1 - hash) * 0.045).toFixed(3)})`;
+          if (horizontal) {
+            g.fillRect(x0, y0 + s, tileSize, 1.5);
+          } else {
+            g.fillRect(x0 + s, y0, 1.5, tileSize);
+          }
+        }
       }
+    }
+
+    // Fine tufted loop-pile micro-speckle across entire sheet
+    for (let i = 0; i < 3600; i++) {
+      const px = (i * 137 + (i % 13) * 19) % 512;
+      const py = (i * 223 + (i % 17) * 11) % 512;
+      g.fillStyle =
+        i % 3 === 0 ? "rgba(255, 255, 255, 0.035)" : "rgba(15, 23, 42, 0.055)";
+      g.fillRect(px, py, 2, 2);
+    }
+
+    // Woven royal-blue & subtle teal accent carpet strips (fibrous, not flat rectangles)
+    const accentStreaks: Array<[number, number, number, number, string]> = [
+      [20, 46, 168, 12, "rgba(37, 99, 235, 0.72)"],
+      [204, 118, 184, 11, "rgba(29, 78, 216, 0.68)"],
+      [56, 222, 224, 14, "rgba(37, 99, 235, 0.74)"],
+      [304, 308, 174, 12, "rgba(14, 116, 144, 0.56)"],
+      [38, 410, 196, 11, "rgba(37, 99, 235, 0.7)"],
+      [276, 458, 188, 14, "rgba(29, 78, 216, 0.72)"],
+    ];
+    for (const [bx, by, bw, bh, col] of accentStreaks) {
+      g.fillStyle = col;
+      g.fillRect(bx, by, bw, bh);
+      // Break accent bar with subtle dark weave threads so it blends into pile
+      g.fillStyle = "rgba(15, 23, 42, 0.22)";
+      for (let fx = bx; fx < bx + bw; fx += 6) {
+        g.fillRect(fx, by, 2, bh);
+      }
+      g.fillStyle = "rgba(56, 189, 248, 0.24)";
+      g.fillRect(bx + 14, by + bh, bw * 0.52, 4);
+    }
+
+    // Subtle modular tile seam bevels
+    g.strokeStyle = "rgba(15, 23, 42, 0.34)";
+    g.lineWidth = 1.5;
+    for (let x = 0; x <= 512; x += tileSize) {
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x, 512);
+      g.stroke();
+    }
+    for (let y = 0; y <= 512; y += tileSize) {
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(512, y);
+      g.stroke();
     }
   }
   return registerTex(key, c, 8, 8);
