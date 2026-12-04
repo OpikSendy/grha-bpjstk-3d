@@ -100,6 +100,20 @@ export function LowerGroundMesh({ isDaylight, onSelectZone }: LowerGroundMeshPro
     [],
   );
 
+  const kajianSignTex = useMemo(
+    () =>
+      createSignTexture("JADWAL KAJIAN & JUMAT", {
+        width: 512,
+        height: 256,
+        bg: "#064e3b",
+        fg: "#fef3c7",
+        border: "#d4af37",
+        fontSize: 30,
+        subText: "SENIN & KAMIS 12:15 · JUMAT 11:55 WIB",
+      }),
+    [],
+  );
+
   const wudhuWanitaSignTex = useMemo(
     () =>
       createSignTexture("WUDHU WANITA", {
@@ -494,15 +508,104 @@ export function LowerGroundMesh({ isDaylight, onSelectZone }: LowerGroundMeshPro
           )}
         </group>
 
-        {/* Women's Shaf Wooden Privacy Divider Screen (Hijab Shaf) & Quran Storage Shelf */}
-        <mesh position={[3.6, 0.85, 13.8]} castShadow>
-          <boxGeometry args={[5.4, 1.68, 0.06]} />
-          <meshStandardMaterial map={oakTex || undefined} color="#caa06b" roughness={0.5} />
-        </mesh>
-        <mesh position={[7.8, 0.68, 10.2]} castShadow>
-          <boxGeometry args={[0.38, 1.36, 2.2]} />
-          <meshStandardMaterial map={oakTex || undefined} color="#c69c6d" roughness={0.5} />
-        </mesh>
+        {/* Women's Shaf Wooden Privacy Divider Screen (Hijab Shaf) & Detailed Quran Storage Shelf */}
+        <group position={[3.6, 0, 13.8]}>
+          <mesh position={[0, 0.85, 0]} castShadow>
+            <boxGeometry args={[5.4, 1.68, 0.06]} />
+            <meshStandardMaterial map={oakTex || undefined} color="#caa06b" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 1.71, 0]}>
+            <boxGeometry args={[5.46, 0.06, 0.09]} />
+            <meshStandardMaterial color="#8c5828" roughness={0.44} />
+          </mesh>
+        </group>
+
+        {/* Detailed Multi-Tiered Al-Qur'an & Mukena Shelf (X = 7.8, Z = 10.2) */}
+        <group position={[7.8, 0, 10.2]}>
+          <mesh position={[0.16, 0.68, 0]} castShadow>
+            <boxGeometry args={[0.06, 1.36, 2.2]} />
+            <meshStandardMaterial map={oakTex || undefined} color="#b58352" roughness={0.5} />
+          </mesh>
+          {[-1.06, 1.06].map((sz, si) => (
+            <mesh key={`qside-${si}`} position={[0, 0.68, sz]} castShadow>
+              <boxGeometry args={[0.38, 1.36, 0.06]} />
+              <meshStandardMaterial map={oakTex || undefined} color="#caa06b" roughness={0.48} />
+            </mesh>
+          ))}
+          {[0.12, 0.52, 0.92, 1.32].map((sy, yi) => (
+            <mesh key={`qsh-${yi}`} position={[0, sy, 0]} castShadow>
+              <boxGeometry args={[0.36, 0.04, 2.12]} />
+              <meshStandardMaterial map={oakTex || undefined} color="#d6b382" roughness={0.48} />
+            </mesh>
+          ))}
+          {/* Neatly Stacked Al-Qur'an Mushaf Rows */}
+          {[0.54, 0.94].map((qy, qi) => (
+            <mesh key={`quran-row-${qi}`} position={[-0.02, qy + 0.12, -0.35]}>
+              <boxGeometry args={[0.22, 0.22, 1.1]} />
+              <meshStandardMaterial color={qi === 0 ? "#065f46" : "#14532d"} roughness={0.62} />
+            </mesh>
+          ))}
+          {/* Gold Trim Spine Accent on Mushaf */}
+          {[0.54, 0.94].map((qy, qi) => (
+            <mesh key={`quran-gold-${qi}`} position={[-0.135, qy + 0.12, -0.35]}>
+              <boxGeometry args={[0.012, 0.18, 1.06]} />
+              <meshStandardMaterial color="#d4af37" metalness={0.55} roughness={0.32} />
+            </mesh>
+          ))}
+        </group>
+
+        {/* Teak & Glass Charity / Kotak Infaq Box inside Right Mosque Entry (X = 4.2, Z = 6.6) */}
+        <group position={[4.2, 0, 6.6]}>
+          <mesh position={[0, 0.44, 0]} castShadow>
+            <boxGeometry args={[0.46, 0.88, 0.46]} />
+            <meshStandardMaterial map={oakTex || undefined} color="#7c4a21" roughness={0.44} />
+          </mesh>
+          <mesh position={[0, 0.9, 0]}>
+            <boxGeometry args={[0.5, 0.04, 0.5]} />
+            <meshStandardMaterial color="#d4af37" metalness={0.65} roughness={0.28} />
+          </mesh>
+          <mesh position={[0, 0.925, 0]}>
+            <boxGeometry args={[0.16, 0.015, 0.03]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.4} />
+          </mesh>
+        </group>
+
+        {/* 2 Three-Tier Wooden Shoe & Sandal Racks flanking Masjid Entrance in Serambi (Z = 5.78) */}
+        {[-5.4, 5.4].map((rx, ri) => (
+          <group key={`shoerack-${ri}`} position={[rx, 0, 5.78]}>
+            {/* Anti-slip dark rubber mat underneath rack (y = +0.018 -> 8mm above floor 0.01) */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]}>
+              <planeGeometry args={[1.9, 0.56]} />
+              <meshStandardMaterial color="#1e293b" roughness={0.92} />
+            </mesh>
+            {[-0.86, 0.86].map((px, pi) => (
+              <mesh key={`srleg-${pi}`} position={[px, 0.44, 0]} castShadow>
+                <boxGeometry args={[0.06, 0.88, 0.36]} />
+                <meshStandardMaterial map={oakTex || undefined} color="#9a6b3e" roughness={0.52} />
+              </mesh>
+            ))}
+            {[0.18, 0.48, 0.78].map((sy, yi) => (
+              <mesh key={`srshelf-${yi}`} position={[0, sy, 0]} castShadow>
+                <boxGeometry args={[1.68, 0.04, 0.34]} />
+                <meshStandardMaterial map={oakTex || undefined} color="#caa06b" roughness={0.5} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+
+        {/* Papan Informasi Jadwal Kajian & Khutbah Jumat on Left Serambi Wall (X = -5.6, Z = 6.08) */}
+        {kajianSignTex && (
+          <group position={[-5.6, 1.55, 6.06]}>
+            <mesh position={[0, 0, 0]} castShadow>
+              <boxGeometry args={[1.28, 0.68, 0.04]} />
+              <meshStandardMaterial color="#8c5828" roughness={0.45} />
+            </mesh>
+            <mesh position={[0, 0, -0.024]} rotation={[0, Math.PI, 0]}>
+              <planeGeometry args={[1.18, 0.58]} />
+              <meshBasicMaterial map={kajianSignTex} polygonOffset polygonOffsetFactor={-2} />
+            </mesh>
+          </group>
+        )}
       </group>
 
       {/* ==================== 4. FRONT-LEFT: WUDHU PEREMPUAN & TOILET PEREMPUAN (PINTU TERPISAH!) ==================== */}
