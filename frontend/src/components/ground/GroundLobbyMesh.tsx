@@ -13,7 +13,10 @@ import { BpjsLogo3D } from "@/components/shared/BpjsLogo3D";
 import { getBeveledPadGeometry } from "@/lib/geometries";
 import {
   createSignTexture,
+  getBrochureStandTexture,
   getCalacattaMarbleTexture,
+  getEntranceMatTexture,
+  getFoliageCanopyTexture,
   getHexagonalFrostedGlassTexture,
   getLiftPosterTexture,
   getLightOakTexture,
@@ -37,9 +40,11 @@ const OCULUS_Z_POSITIONS = [0.4, 4.8, 9.2];
 function LargeCircularBench({
   position,
   oakTex,
+  foliageTex,
 }: {
   position: [number, number, number];
   oakTex: THREE.CanvasTexture | null;
+  foliageTex: THREE.CanvasTexture | null;
 }) {
   return (
     <group position={position}>
@@ -70,7 +75,11 @@ function LargeCircularBench({
       </mesh>
       <mesh position={[0, 1.24, 0]} castShadow>
         <dodecahedronGeometry args={[0.42, 1]} />
-        <meshStandardMaterial color="#2f6b36" roughness={0.85} />
+        <meshStandardMaterial
+          map={foliageTex || undefined}
+          color="#2f6b36"
+          roughness={0.88}
+        />
       </mesh>
     </group>
   );
@@ -85,6 +94,8 @@ function LargeCircularBench({
  * - Far Left-Back: Bank Mandiri KCP (navy/gold fascia, 3 Teller/CS counters, waiting area & 3-unit ATM alcove)
  */
 export function GroundLobbyMesh({ isDaylight, onSelectZone }: GroundLobbyMeshProps) {
+  const mandalaNote = undefined;
+  void mandalaNote;
   const marbleTex = useMemo(() => getCalacattaMarbleTexture(), []);
   const oakTex = useMemo(() => getLightOakTexture(), []);
   const walnutTex = useMemo(() => getWalnutTexture(), []);
@@ -94,6 +105,9 @@ export function GroundLobbyMesh({ isDaylight, onSelectZone }: GroundLobbyMeshPro
   const queueTvTex = useMemo(() => getPelayananQueueTvTexture(), []);
   const mandiriFasciaTex = useMemo(() => getMandiriFasciaTexture(), []);
   const totemBannerTex = useMemo(() => getMonolithPylonPanelTexture(), []);
+  const entranceMatTex = useMemo(() => getEntranceMatTexture(), []);
+  const brochureTex = useMemo(() => getBrochureStandTexture(), []);
+  const foliageTex = useMemo(() => getFoliageCanopyTexture(), []);
 
   const floorGfTex = useMemo(
     () =>
@@ -169,6 +183,15 @@ export function GroundLobbyMesh({ isDaylight, onSelectZone }: GroundLobbyMeshPro
           color="#ffffff"
           roughness={0.14}
           metalness={0.06}
+        />
+      </mesh>
+      {/* Ribbed Charcoal Entrance Welcome Mat inside Sliding Doors (y = +0.022 -> 12mm above marble) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.022, 15.1]} receiveShadow>
+        <planeGeometry args={[4.6, 2.1]} />
+        <meshStandardMaterial
+          map={entranceMatTex || undefined}
+          color="#ffffff"
+          roughness={0.92}
         />
       </mesh>
       {/* Coffered Double-Height Main Ceiling Slab (y = 4.80m) */}
@@ -512,24 +535,51 @@ export function GroundLobbyMesh({ isDaylight, onSelectZone }: GroundLobbyMeshPro
           )}
         </group>
 
-        {/* Standing Queue Ticket Kiosk Machine near Pelayanan Sliding Door */}
+        {/* Standing Queue Ticket Kiosk Machine & BPJSTK Brochure Stand near Pelayanan Sliding Door */}
         <group position={[7.2, 0, 11.4]} rotation={[0, -0.45, 0]}>
           <mesh position={[0, 0.72, 0]} castShadow>
             <boxGeometry args={[0.46, 1.44, 0.36]} />
             <meshStandardMaterial color="#f8fafc" roughness={0.34} />
           </mesh>
+          <mesh position={[0, 0.04, 0]}>
+            <boxGeometry args={[0.56, 0.06, 0.46]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.38} />
+          </mesh>
           <mesh position={[0, 1.18, 0.19]} rotation={[-0.25, 0, 0]}>
             <boxGeometry args={[0.34, 0.42, 0.04]} />
             <meshStandardMaterial color="#0284c7" emissive="#38bdf8" emissiveIntensity={0.55} />
           </mesh>
+          {/* Thermal Ticket Dispenser Slot */}
+          <mesh position={[0, 0.86, 0.19]}>
+            <boxGeometry args={[0.18, 0.04, 0.03]} />
+            <meshStandardMaterial color="#18181b" roughness={0.5} />
+          </mesh>
+        </group>
+
+        {/* Acrylic & Oak BPJSTK Program Brochure Rack (JHT, JKP, JKK, JKM) */}
+        <group position={[8.1, 0, 12.6]} rotation={[0, -0.55, 0]}>
+          <mesh position={[0, 0.03, 0]}>
+            <boxGeometry args={[0.48, 0.05, 0.34]} />
+            <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.76, 0]} castShadow>
+            <boxGeometry args={[0.44, 1.42, 0.08]} />
+            <meshStandardMaterial map={oakTex || undefined} color="#caa371" roughness={0.5} />
+          </mesh>
+          {brochureTex && (
+            <mesh position={[0, 0.86, 0.045]}>
+              <planeGeometry args={[0.4, 1.12]} />
+              <meshBasicMaterial map={brochureTex} polygonOffset polygonOffsetFactor={-2} />
+            </mesh>
+          )}
         </group>
       </group>
 
       {/* ==================== 4. RUANG TUNGGU KIRI DEPAN (2 BANGKU BUNDAR BESAR) & MEJA RESEPSIONIS ==================== */}
       <group>
         {/* 2 Large Circular Lounge Benches (Diameter 2.40m each, Left Front Lobby) */}
-        <LargeCircularBench position={[-8.8, 0, 12.8]} oakTex={oakTex} />
-        <LargeCircularBench position={[-13.2, 0, 11.2]} oakTex={oakTex} />
+        <LargeCircularBench position={[-8.8, 0, 12.8]} oakTex={oakTex} foliageTex={foliageTex} />
+        <LargeCircularBench position={[-13.2, 0, 11.2]} oakTex={oakTex} foliageTex={foliageTex} />
 
         {/* Main Fluted Light-Oak & Calacatta Marble Reception Desk (Left Mid: X=-11.2, Z=+5.2) */}
         <group
@@ -565,6 +615,36 @@ export function GroundLobbyMesh({ isDaylight, onSelectZone }: GroundLobbyMeshPro
               <boxGeometry args={[0.48, 0.28, 0.025]} />
               <meshStandardMaterial color="#0f172a" emissive="#0284c7" emissiveIntensity={0.35} />
             </mesh>
+          ))}
+          {/* Reception Countertop Props: IP Desk Phone, Visitor Logbook & Card Reader */}
+          <mesh position={[-1.4, 1.11, 0.14]} castShadow>
+            <boxGeometry args={[0.2, 0.06, 0.18]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.42} />
+          </mesh>
+          <mesh position={[0.05, 1.095, 0.2]} rotation={[0, 0.08, 0]}>
+            <boxGeometry args={[0.34, 0.025, 0.24]} />
+            <meshStandardMaterial color="#1e3a8a" roughness={0.62} />
+          </mesh>
+          <mesh position={[0.38, 1.115, 0.22]}>
+            <boxGeometry args={[0.12, 0.07, 0.1]} />
+            <meshStandardMaterial color="#0f172a" metalness={0.35} roughness={0.35} />
+          </mesh>
+          {/* 2 Receptionist Task Chairs behind Counter */}
+          {[-0.95, 0.85].map((cx, ci) => (
+            <group key={`recch-${ci}`} position={[cx, 0, -0.78]}>
+              <mesh position={[0, 0.44, 0]}>
+                <boxGeometry args={[0.46, 0.06, 0.44]} />
+                <meshStandardMaterial color="#1e293b" roughness={0.78} />
+              </mesh>
+              <mesh position={[0, 0.72, -0.2]}>
+                <boxGeometry args={[0.42, 0.5, 0.05]} />
+                <meshStandardMaterial color="#1e293b" roughness={0.8} />
+              </mesh>
+              <mesh position={[0, 0.22, 0]}>
+                <cylinderGeometry args={[0.03, 0.03, 0.4, 8]} />
+                <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.28} />
+              </mesh>
+            </group>
           ))}
           {/* Reception Front Sign Plaque */}
           {receptionSignTex && (

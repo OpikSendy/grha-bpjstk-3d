@@ -1416,6 +1416,89 @@ export function getVideotronBillboardTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
+/**
+ * Procedural ribbed charcoal entrance coir mat texture for Ground Lobby foyer.
+ */
+export function getEntranceMatTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "gf_entrance_coir_mat_v1";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(512, 256);
+  if (g) {
+    // Matte dark rubber outer bezel
+    g.fillStyle = "#111827";
+    g.fillRect(0, 0, 512, 256);
+
+    // Charcoal ribbed coir interior
+    g.fillStyle = "#272c35";
+    g.fillRect(14, 14, 484, 228);
+
+    // Horizontal dirt-trapping ribbed grooves
+    for (let y = 18; y < 238; y += 6) {
+      g.fillStyle = y % 12 === 0 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.28)";
+      g.fillRect(16, y, 480, 3);
+    }
+
+    // Subtle corporate emerald border stripe
+    g.strokeStyle = "rgba(20, 108, 67, 0.72)";
+    g.lineWidth = 4;
+    g.strokeRect(24, 24, 464, 208);
+  }
+  return registerTex(key, c, 1, 1);
+}
+
+/**
+ * BPJS Ketenagakerjaan program brochure rack display texture (JHT, JKP, JKK, JKM).
+ */
+export function getBrochureStandTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = "gf_brochure_stand_v1";
+  const hit = texCache.get(key);
+  if (hit) return hit;
+
+  const [c, g] = makeCanvas(256, 512);
+  if (g) {
+    g.fillStyle = "#f8fafc";
+    g.fillRect(0, 0, 256, 512);
+
+    // Header band
+    g.fillStyle = "#146c43";
+    g.fillRect(0, 0, 256, 68);
+    g.fillStyle = "#ffffff";
+    g.font = '700 20px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    g.textAlign = "center";
+    g.fillText("PROGRAM BPJSTK", 128, 42);
+
+    // 4 Colorful Program Leaflets (JHT, JKP, JKK, JKM) in 2x2 pockets
+    const cards: Array<[number, number, string, string]> = [
+      [20, 96, "#0284c7", "JHT"],
+      [136, 96, "#16a34a", "JKP"],
+      [20, 286, "#d97706", "JKK"],
+      [136, 286, "#0f766e", "JKM"],
+    ];
+    for (const [x, y, color, label] of cards) {
+      g.fillStyle = "#e2e8f0";
+      g.fillRect(x, y + 118, 100, 14);
+      g.fillStyle = color;
+      g.fillRect(x + 6, y, 88, 122);
+      g.fillStyle = "rgba(255,255,255,0.88)";
+      g.fillRect(x + 14, y + 54, 72, 8);
+      g.fillRect(x + 14, y + 70, 56, 6);
+      g.fillStyle = "#ffffff";
+      g.font = '800 24px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+      g.fillText(label, x + 50, y + 38);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  texCache.set(key, tex);
+  return tex;
+}
+
 export function createSignTexture(
   text: string,
   opts: SignTextureOptions = {},

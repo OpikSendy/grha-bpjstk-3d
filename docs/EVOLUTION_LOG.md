@@ -40,4 +40,5 @@ Dokumen ini menjadi catatan permanen dan panduan kerja untuk siklus **Autonomous
 | Tanggal | Branch | Commit | Area | Ringkasan Peningkatan & Referensi |
 | :--- | :--- | :--- | :--- | :--- |
 | 2026-12-03 | `main` | *init* | Setup | Inisialisasi Autonomous Daily Polish (`auto/daily-polish`, 2x/hari 09:00 & 14:00 WIB) dan Weekly Merge setiap Minggu 10:00 WIB. |
-| 2026-12-03 | `auto/daily-polish` | *pending* | Lantai 7 · Karpet | Upgrade `getCorporateCarpetTexture()` menjadi modul karpet tile 50×50 cm *quarter-turn* dengan serat *tufted loop-pile*, variasi tone arang antar ubin, serta aksen garis *royal-blue & teal* bertekstur anyaman (0 draw call tambahan). |
+| 2026-12-03 | `auto/daily-polish` | `7e2a5ad` | Lantai 7 · Karpet | Upgrade `getCorporateCarpetTexture()` menjadi modul karpet tile 50×50 cm *quarter-turn* dengan serat *tufted loop-pile*, variasi tone arang antar ubin, serta aksen garis *royal-blue & teal* bertekstur anyaman (0 draw call tambahan). |
+| 2026-12-04 | `auto/daily-polish` | *pending* | Ground Lobby · Foyer & Resepsionis | Tambah keset foyer masuk bertekstur coir (`y=+0.022`, 12 mm di atas marmer), rak brosur program BPJSTK (`JHT/JKP/JKK/JKM`), detail meja resepsionis (IP phone, buku tamu, card reader, 2 kursi staf), slot tiket kiosk antrean, dan tekstur daun tropis pada tanaman bangku bundar. |
