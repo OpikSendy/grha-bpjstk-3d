@@ -7,9 +7,9 @@ Dokumen ini menjadi catatan permanen dan panduan kerja untuk siklus **Autonomous
 ## 1. Aturan Main Autonomous Polish (Wajib Dibaca Setiap Run)
 
 1. **Branching & Git Workflow:**
-   - Seluruh pengembangan harian WAJIB dilakukan di branch `auto/daily-polish` (`git checkout auto/daily-polish`).
+   - Seluruh pengembangan harian WAJIB dilakukan di feature branch `auto/daily-polish` (`git checkout auto/daily-polish`).
    - DILARANG mengubah struktur elevasi 4-level yang sudah terkunci (`LOWER_GROUND_Y = -1.2`, `DROP_OFF_Y = 1.8`, `GROUND_Y = 2.4`, `FLOOR7_Y = 26.6`) maupun posisi 4 ramp & tembok batas timur lurus (`X = +29.5`).
-   - Setiap hari Minggu (`Weekly Merge`), `auto/daily-polish` diverifikasi penuh (`bun x tsc --noEmit` + `bun run build`) lalu di-merge ke `main` dan di-push ke `origin`.
+   - Setiap kali 1 siklus lolos verifikasi penuh (`bun x tsc --noEmit` + `bun run build`), commit & push ke `origin/auto/daily-polish`, lalu **langsung merge ke `main`** (`git merge --no-ff auto/daily-polish` atau fast-forward) dan `git push origin main` agar kontribusi harian langsung tercatat di grafik GitHub.
 2. **Skop 1 Micro-Upgrade Realistis per Run:**
    - Pilih **1 peningkatan terukur** yang belum pernah dikerjakan di tabel Log di bawah.
    - Boleh melakukan riset referensi nyata (`search_web`) untuk detail interior/arsitektur/furnitur kantor modern Jakarta & BUMN (tekstur karpet, pola keramik, perabotan pantry, aksesoris ruang kerja PSI, detail ruang rapat, detail Pelayanan Cabang, detail Masjid LG & Wudhu, atau micro-props eksterior).
