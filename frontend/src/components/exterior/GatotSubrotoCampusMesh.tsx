@@ -495,6 +495,9 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
   const ventLouverRef = useRef<THREE.InstancedMesh>(null);
   const wallPotRef = useRef<THREE.InstancedMesh>(null);
   const wallBushRef = useRef<THREE.InstancedMesh>(null);
+  const zebraRef = useRef<THREE.InstancedMesh>(null);
+  const trashBinBodyRef = useRef<THREE.InstancedMesh>(null);
+  const trashBinLidRef = useRef<THREE.InstancedMesh>(null);
 
   const stallLineCount = 100; // 36 upper + 30 lower + 4 backbones + 5 aisle + 7 eastLeft + 9 eastRight + 4 hiAce + 5 westGuest
   const wheelStopCount = 83;  // 34 upper + 28 lower + 5 eastLeft + 8 eastRight + 3 HiAce + 5 westEvGuest
@@ -506,6 +509,8 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
   const jpoPostCount = 36;
   const coneCount = 10;
   const ventCount = RETAINING_VENT_XS.length; // 10
+  const zebraCount = 12; // 7 podium drop-off crossing + 5 lower parking aisle crossing
+  const trashBinCount = 12; // 4 sets x 3 sorting bins (Organic / Inorganic / Residue)
 
   useLayoutEffect(() => {
     const dummy = new THREE.Object3D();
@@ -897,6 +902,72 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
       });
       wallPotRef.current.instanceMatrix.needsUpdate = true;
       wallBushRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    // 12. Pedestrian Zebra Crossings (7 on Drop-Off Podium between Stairs #1 & #2 + 5 on Lower Parking Aisle)
+    if (zebraRef.current) {
+      let idx = 0;
+      for (let i = 0; i < 7; i++) {
+        dummy.position.set(-3.4 + i * 0.65, DROP_OFF_Y + 0.029, 24.1);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(0.32, 0.008, 3.6);
+        dummy.updateMatrix();
+        zebraRef.current.setMatrixAt(idx++, dummy.matrix);
+      }
+      for (let i = 0; i < 5; i++) {
+        dummy.position.set(-5.3 + i * 0.65, 0.032, 39.6);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(0.32, 0.008, 2.8);
+        dummy.updateMatrix();
+        zebraRef.current.setMatrixAt(idx++, dummy.matrix);
+      }
+      zebraRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    // 13. 4 Sets of 3-Bin Waste Sorting Stations (Organic Green, Inorganic Yellow, B3/Residue Red)
+    if (trashBinBodyRef.current && trashBinLidRef.current) {
+      const binStations: Array<[number, number, number, number]> = [
+        [7.4, DROP_OFF_Y, 19.6, 0],
+        [-24.0, 0, 5.4, Math.PI / 2],
+        [18.2, 0, 5.2, Math.PI / 2],
+        [-15.6, 0, -17.9, 0],
+      ];
+      const binColors = [
+        new THREE.Color("#16a34a"),
+        new THREE.Color("#eab308"),
+        new THREE.Color("#dc2626"),
+      ];
+      const lidColors = [
+        new THREE.Color("#15803d"),
+        new THREE.Color("#ca8a04"),
+        new THREE.Color("#b91c1c"),
+      ];
+      let idx = 0;
+      for (const [sx, baseY, sz, rotY] of binStations) {
+        const sinY = Math.sin(rotY);
+        const cosY = Math.cos(rotY);
+        for (let b = 0; b < 3; b++) {
+          const lx = (b - 1) * 0.42;
+          const wx = sx + lx * cosY;
+          const wz = sz - lx * sinY;
+          dummy.position.set(wx, baseY + 0.36, wz);
+          dummy.rotation.set(0, rotY, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          trashBinBodyRef.current.setMatrixAt(idx, dummy.matrix);
+          trashBinBodyRef.current.setColorAt(idx, binColors[b]);
+
+          dummy.position.set(wx, baseY + 0.74, wz);
+          dummy.updateMatrix();
+          trashBinLidRef.current.setMatrixAt(idx, dummy.matrix);
+          trashBinLidRef.current.setColorAt(idx, lidColors[b]);
+          idx++;
+        }
+      }
+      trashBinBodyRef.current.instanceMatrix.needsUpdate = true;
+      if (trashBinBodyRef.current.instanceColor) trashBinBodyRef.current.instanceColor.needsUpdate = true;
+      trashBinLidRef.current.instanceMatrix.needsUpdate = true;
+      if (trashBinLidRef.current.instanceColor) trashBinLidRef.current.instanceColor.needsUpdate = true;
     }
   }, [buswayCurbCount]);
 
@@ -2161,6 +2232,40 @@ export function GatotSubrotoCampusMesh({ isDaylight }: GatotSubrotoCampusMeshPro
         <dodecahedronGeometry args={[0.42, 1]} />
         <meshStandardMaterial color={isDaylight ? "#2d6634" : "#153219"} roughness={0.88} />
       </instancedMesh>
+
+      <instancedMesh ref={zebraRef} args={[undefined, undefined, zebraCount]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.65} />
+      </instancedMesh>
+      <instancedMesh ref={trashBinBodyRef} args={[undefined, undefined, trashBinCount]} castShadow frustumCulled={false}>
+        <boxGeometry args={[0.36, 0.72, 0.36]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.55} />
+      </instancedMesh>
+      <instancedMesh ref={trashBinLidRef} args={[undefined, undefined, trashBinCount]} frustumCulled={false}>
+        <boxGeometry args={[0.38, 0.08, 0.38]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.45} />
+      </instancedMesh>
+
+      {/* 2 Convex Traffic Safety Mirrors at Blind Ramp / Gate Corners */}
+      {[
+        { pos: [28.6, 0, 12.8] as [number, number, number], rotY: -Math.PI * 0.75 },
+        { pos: [-27.2, 0, 43.2] as [number, number, number], rotY: Math.PI * 0.25 },
+      ].map((m, mi) => (
+        <group key={`cmirror-${mi}`} position={m.pos} rotation={[0, m.rotY, 0]}>
+          <mesh position={[0, 1.35, 0]}>
+            <cylinderGeometry args={[0.035, 0.045, 2.7, 8]} />
+            <meshStandardMaterial color="#64748b" metalness={0.6} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 2.55, 0.06]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.36, 0.36, 0.06, 16]} />
+            <meshStandardMaterial color="#f97316" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 2.55, 0.095]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.3, 0.3, 0.02, 16]} />
+            <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.08} />
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }
