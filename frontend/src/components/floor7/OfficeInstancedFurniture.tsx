@@ -23,6 +23,19 @@ const SCREEN_MEETING = new THREE.Color("#0284c7");
 const SCREEN_IDLE = new THREE.Color("#0f172a");
 const BIN_SLATE = new THREE.Color("#64748b");
 const BIN_PLUM = new THREE.Color("#6b6882");
+const TUMBLER_PALETTE = [
+  new THREE.Color("#0f766e"),
+  new THREE.Color("#1e3a8a"),
+  new THREE.Color("#334155"),
+  new THREE.Color("#b45309"),
+  new THREE.Color("#cbd5e1"),
+];
+const NOTEBOOK_PALETTE = [
+  new THREE.Color("#1e293b"),
+  new THREE.Color("#1e40af"),
+  new THREE.Color("#065f46"),
+  new THREE.Color("#7c2d12"),
+];
 
 /**
  * GPU-Instanced Lantai 7 Workstations (32 IT seats across PSI 1–4):
@@ -70,6 +83,9 @@ export function InstancedWorkstations({ desks }: InstancedWorkstationsProps) {
   const monScreenRef = useRef<THREE.InstancedMesh>(null);
   const keyboardRef = useRef<THREE.InstancedMesh>(null);
   const mouseRef = useRef<THREE.InstancedMesh>(null);
+  const deskMatRef = useRef<THREE.InstancedMesh>(null);
+  const tumblerRef = useRef<THREE.InstancedMesh>(null);
+  const notebookRef = useRef<THREE.InstancedMesh>(null);
 
   const chairSeatRef = useRef<THREE.InstancedMesh>(null);
   const chairBackRef = useRef<THREE.InstancedMesh>(null);
@@ -177,9 +193,23 @@ export function InstancedWorkstations({ desks }: InstancedWorkstationsProps) {
         }
       }
 
-      // Keyboard & mouse
+      // Felt Desk Mat + Keyboard & Mouse + Insulated Tumbler + Notebook
+      setPart(deskMatRef.current, i, deskBaseMat, 0.04, 0.752, 0.085);
       setPart(keyboardRef.current, i, deskBaseMat, -0.04, 0.762, 0.08);
       setPart(mouseRef.current, i, deskBaseMat, 0.24, 0.766, 0.09);
+
+      const tOffX = 0.44 + ((i % 3) - 1) * 0.03;
+      const tOffZ = -0.04 + ((i % 2) * 0.06);
+      setPart(tumblerRef.current, i, deskBaseMat, tOffX, 0.835, tOffZ);
+      if (tumblerRef.current) {
+        tumblerRef.current.setColorAt(i, TUMBLER_PALETTE[i % TUMBLER_PALETTE.length]);
+      }
+
+      const nbYaw = (((i * 5) % 7) - 3) * 0.06;
+      setPart(notebookRef.current, i, deskBaseMat, -0.44, 0.758, 0.06, 0, nbYaw, 0);
+      if (notebookRef.current) {
+        notebookRef.current.setColorAt(i, NOTEBOOK_PALETTE[i % NOTEBOOK_PALETTE.length]);
+      }
 
       // Under-desk waste bin (right side under desk)
       setPart(wasteBinRef.current, i, deskBaseMat, 0.48, 0.165, -0.1);
@@ -261,6 +291,9 @@ export function InstancedWorkstations({ desks }: InstancedWorkstationsProps) {
       monScreenRef.current,
       keyboardRef.current,
       mouseRef.current,
+      deskMatRef.current,
+      tumblerRef.current,
+      notebookRef.current,
       chairSeatRef.current,
       chairBackRef.current,
       chairSpineRef.current,
@@ -383,7 +416,31 @@ export function InstancedWorkstations({ desks }: InstancedWorkstationsProps) {
         />
       </instancedMesh>
 
-      {/* Keyboards & Mice */}
+      {/* Felt Desk Mats, Keyboards, Tumblers & Notebooks */}
+      <instancedMesh
+        ref={deskMatRef}
+        args={[undefined, undefined, count]}
+        frustumCulled={false}
+      >
+        <boxGeometry args={[0.68, 0.008, 0.28]} />
+        <meshStandardMaterial color="#334155" roughness={0.92} />
+      </instancedMesh>
+      <instancedMesh
+        ref={tumblerRef}
+        args={[undefined, undefined, count]}
+        frustumCulled={false}
+      >
+        <cylinderGeometry args={[0.036, 0.032, 0.16, 12]} />
+        <meshStandardMaterial color="#ffffff" metalness={0.45} roughness={0.32} />
+      </instancedMesh>
+      <instancedMesh
+        ref={notebookRef}
+        args={[undefined, undefined, count]}
+        frustumCulled={false}
+      >
+        <boxGeometry args={[0.18, 0.014, 0.24]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.68} />
+      </instancedMesh>
       <instancedMesh
         ref={keyboardRef}
         args={[undefined, undefined, count]}
