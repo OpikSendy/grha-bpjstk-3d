@@ -204,6 +204,142 @@ function VanityCounter({
 }
 
 /**
+ * Lantai 7 Pantry Coffee Corner: bean-to-cup espresso machine, electric kettle,
+ * oak mug tree, and instanced ceramic mugs & tea/coffee canisters on the north counter.
+ */
+function PantryCoffeeCorner({ oakTex }: { oakTex: THREE.CanvasTexture | null }) {
+  const mugsRef = useRef<THREE.InstancedMesh>(null);
+  const canistersRef = useRef<THREE.InstancedMesh>(null);
+  const canisterLidsRef = useRef<THREE.InstancedMesh>(null);
+
+  useLayoutEffect(() => {
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+
+    if (mugsRef.current) {
+      const mugSlots: Array<{ pos: [number, number, number]; rot: [number, number, number]; hex: string }> = [
+        // 4 mugs hanging on the oak mug tree (center X=13.55, Z=2.95)
+        { pos: [13.47, 1.07, 2.95], rot: [0, 0, -0.35], hex: "#f8fafc" },
+        { pos: [13.63, 1.12, 2.95], rot: [0, 0, 0.35], hex: "#0f766e" },
+        { pos: [13.55, 1.19, 3.02], rot: [0.35, 0, 0], hex: "#e2e8f0" },
+        { pos: [13.55, 1.24, 2.88], rot: [-0.35, 0, 0], hex: "#1e3a8a" },
+        // 2 mugs resting neatly beside the espresso machine
+        { pos: [12.92, 0.945, 3.06], rot: [0, 0.4, 0], hex: "#f8fafc" },
+        { pos: [13.04, 0.945, 3.04], rot: [0, -0.5, 0], hex: "#0f766e" },
+      ];
+      mugSlots.forEach((m, i) => {
+        dummy.position.set(...m.pos);
+        dummy.rotation.set(...m.rot);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        mugsRef.current!.setMatrixAt(i, dummy.matrix);
+        color.set(m.hex);
+        mugsRef.current!.setColorAt(i, color);
+      });
+      mugsRef.current.instanceMatrix.needsUpdate = true;
+      if (mugsRef.current.instanceColor) mugsRef.current.instanceColor.needsUpdate = true;
+    }
+
+    if (canistersRef.current && canisterLidsRef.current) {
+      const canisterX = [14.08, 14.22, 14.36];
+      const canisterColors = ["#3f2e21", "#14532d", "#f1f5f9"]; // coffee, green tea, sugar
+      canisterX.forEach((cx, i) => {
+        dummy.position.set(cx, 0.985, 2.91);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        canistersRef.current!.setMatrixAt(i, dummy.matrix);
+        color.set(canisterColors[i]);
+        canistersRef.current!.setColorAt(i, color);
+
+        dummy.position.set(cx, 1.072, 2.91);
+        dummy.updateMatrix();
+        canisterLidsRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      canistersRef.current.instanceMatrix.needsUpdate = true;
+      if (canistersRef.current.instanceColor) canistersRef.current.instanceColor.needsUpdate = true;
+      canisterLidsRef.current.instanceMatrix.needsUpdate = true;
+    }
+  }, []);
+
+  return (
+    <group>
+      {/* Espresso / Bean-to-Cup Office Coffee Machine (X=+12.52, Z=+2.96) */}
+      <group position={[12.52, 0.9, 2.96]}>
+        <mesh position={[0, 0.19, -0.02]} castShadow>
+          <boxGeometry args={[0.32, 0.38, 0.34]} />
+          <meshStandardMaterial color="#1f2937" roughness={0.32} metalness={0.55} />
+        </mesh>
+        {/* Brushed Stainless Front Fascia */}
+        <mesh position={[0, 0.21, 0.155]}>
+          <boxGeometry args={[0.28, 0.3, 0.014]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.22} metalness={0.82} />
+        </mesh>
+        {/* Top Bean Hopper */}
+        <mesh position={[0, 0.42, -0.05]} castShadow>
+          <cylinderGeometry args={[0.09, 0.08, 0.09, 16]} />
+          <meshStandardMaterial color="#334155" roughness={0.2} metalness={0.2} transparent opacity={0.82} />
+        </mesh>
+        {/* Drip Tray Base */}
+        <mesh position={[0, 0.025, 0.18]}>
+          <boxGeometry args={[0.26, 0.04, 0.11]} />
+          <meshStandardMaterial color="#94a3b8" roughness={0.25} metalness={0.85} />
+        </mesh>
+        {/* Warm Amber Power LED */}
+        <mesh position={[0.09, 0.31, 0.165]}>
+          <sphereGeometry args={[0.01, 8, 8]} />
+          <meshStandardMaterial color="#f59e0b" emissive="#f59e0b" emissiveIntensity={0.85} />
+        </mesh>
+      </group>
+
+      {/* Oak Wood Mug Tree Stand (X=+13.55, Z=+2.95) */}
+      <group position={[13.55, 0.9, 2.95]}>
+        <mesh position={[0, 0.015, 0]} castShadow>
+          <cylinderGeometry args={[0.085, 0.09, 0.028, 16]} />
+          <meshStandardMaterial map={oakTex || undefined} color="#d6b382" roughness={0.48} />
+        </mesh>
+        <mesh position={[0, 0.19, 0]} castShadow>
+          <cylinderGeometry args={[0.016, 0.018, 0.34, 12]} />
+          <meshStandardMaterial map={oakTex || undefined} color="#caa16d" roughness={0.48} />
+        </mesh>
+      </group>
+
+      {/* Instanced Ceramic Mugs (6 total) */}
+      <instancedMesh ref={mugsRef} args={[undefined, undefined, 6]} castShadow>
+        <cylinderGeometry args={[0.04, 0.036, 0.09, 14]} />
+        <meshStandardMaterial roughness={0.24} metalness={0.05} />
+      </instancedMesh>
+
+      {/* Instanced Tea / Coffee / Sugar Canisters (3 total) + Oak Lids */}
+      <instancedMesh ref={canistersRef} args={[undefined, undefined, 3]} castShadow>
+        <cylinderGeometry args={[0.052, 0.052, 0.16, 14]} />
+        <meshStandardMaterial roughness={0.35} metalness={0.1} />
+      </instancedMesh>
+      <instancedMesh ref={canisterLidsRef} args={[undefined, undefined, 3]} castShadow>
+        <cylinderGeometry args={[0.055, 0.055, 0.024, 14]} />
+        <meshStandardMaterial map={oakTex || undefined} color="#c89d66" roughness={0.45} />
+      </instancedMesh>
+
+      {/* Stainless Electric Kettle on Heating Base (X=+14.72, Z=+2.97) */}
+      <group position={[14.72, 0.9, 2.97]}>
+        <mesh position={[0, 0.015, 0]}>
+          <cylinderGeometry args={[0.095, 0.1, 0.024, 16]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 0.135, 0]} castShadow>
+          <cylinderGeometry args={[0.072, 0.088, 0.22, 16]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.2} metalness={0.86} />
+        </mesh>
+        <mesh position={[0.095, 0.14, 0]}>
+          <boxGeometry args={[0.035, 0.15, 0.025]} />
+          <meshStandardMaterial color="#111827" roughness={0.4} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/**
  * Lantai 7 East & Core Facilities: Ruang Serbaguna, Pantry, Mushola & Wudhu, Locker Room, and 5 Toilets.
  */
 export function SerbagunaPantryMusholaMesh({
@@ -650,6 +786,9 @@ export function SerbagunaPantryMusholaMesh({
             <meshStandardMaterial color="#10b981" emissive="#10b981" emissiveIntensity={0.65} />
           </mesh>
         </group>
+
+        {/* North Countertop Coffee Corner (Espresso Machine, Mug Tree, Mugs, Canisters & Kettle) */}
+        <PantryCoffeeCorner oakTex={oakTex} />
 
         {/* Cold/Hot Gallon Water Dispenser (x=+11.1, z=+3.05) */}
         <group position={[11.1, 0, 3.05]}>
